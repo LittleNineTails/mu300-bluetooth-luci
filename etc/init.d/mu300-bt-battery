@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+START=64
+USE_PROCD=1
+
+start_service() {
+	/etc/init.d/bluetoothd start >/dev/null 2>&1 || true
+	/etc/init.d/dbus start >/dev/null 2>&1 || true
+	for i in 1 2 3 4 5; do
+		[ -e /sys/class/bluetooth/hci0 ] && break
+		sleep 1
+	done
+	[ -e /sys/class/bluetooth/hci0 ] || return 1
+	procd_open_instance
+	procd_set_param command /usr/bin/python3 /usr/libexec/mu300-bt-battery-gatt.py
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
