@@ -1,0 +1,2 @@
+# Optional fixed Bluetooth address. Normally generated locally and persistently.
+# BDADDR=02:00:00:00:00:01
