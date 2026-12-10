@@ -1,0 +1,77 @@
+#!/bin/sh
+case "$1:$2" in
+list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""}}' ;;
+call:status)
+ . /usr/share/libubox/jshn.sh
+ ctl() { /opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl "$@" 2>/dev/null; }
+ json_init
+ json_add_array controllers
+ for h in /sys/class/bluetooth/hci[0-9]*; do
+   [ -e "$h" ] && json_add_string "" "${h##*/}"
+ done
+ json_close_array
+ json_add_boolean bluez "$([ -x /usr/bin/bluetoothctl ] && echo 1 || echo 0)"
+ if read -r level < /sys/class/power_supply/sc27xx-fgu/capacity 2>/dev/null; then
+   case "$level" in ''|*[!0-9]*) ;; *) [ "$level" -le 100 ] && json_add_int battery "$level" ;; esac
+ fi
+ info=$(ctl show 2>/dev/null || true)
+ json_add_boolean powered "$(printf '%s' "$info" | grep -q 'Powered: yes' && echo 1 || echo 0)"
+ json_add_string alias "$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Alias: //p' | head -n1)"
+ json_add_boolean discoverable "$(printf '%s' "$info" | grep -q 'Discoverable: yes' && echo 1 || echo 0)"
+ json_add_boolean battery_gatt_enabled "$( [ -x /etc/rc.d/S64mu300-bt-battery ] && echo 1 || echo 0 )"
+ json_add_boolean battery_gatt_running "$( ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0 )"
+ tmp=$(mktemp)
+ ctl devices Paired > "$tmp" || true
+ json_add_array paired
+ while IFS= read -r line; do
+   mac=$(printf '%s\n' "$line" | sed -n 's/^Device \([0-9A-Fa-f:]*\) .*/\1/p')
+   [ -n "$mac" ] || continue
+   name=$(printf '%s\n' "$line" | sed 's/^Device [^ ]* //' | sed 's/\\/\\\\/g; s/"/\\"/g')
+   json_add_object ""
+   json_add_string mac "$mac"
+   json_add_string name "$name"
+   device_info=$(/opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl info "$mac" 2>/dev/null || true)
+   json_add_boolean connected "$(printf '%s' "$device_info" | grep -q 'Connected: yes' && echo 1 || echo 0)"
+   json_add_boolean trusted "$(printf '%s' "$device_info" | grep -q 'Trusted: yes' && echo 1 || echo 0)"
+   json_close_object
+ done < "$tmp"
+ rm -f "$tmp"
+ json_close_array
+ json_dump ;;
+call:pair_window)
+ . /usr/share/libubox/jshn.sh
+ ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var seconds seconds
+ case "$seconds" in
+  60|180) ctl system-alias MU300-U30-Air || true
+   ctl discoverable-timeout "$seconds" || true
+   ctl pairable-timeout "$seconds" || true
+   ctl pairable on && ctl discoverable on || { echo '{"error":"BlueZ did not enable pairing"}'; exit 0; }
+   (sleep "$seconds"; ctl discoverable off; ctl pairable off; rm -f /var/run/mu300-bt-pair-window.pid) </dev/null >/dev/null 2>&1 &
+   echo $! > /var/run/mu300-bt-pair-window.pid
+   echo '{"ok":true}' ;;
+  0) if [ -s /var/run/mu300-bt-pair-window.pid ]; then kill "$(cat /var/run/mu300-bt-pair-window.pid)" 2>/dev/null || true; rm -f /var/run/mu300-bt-pair-window.pid; fi; ctl discoverable off; ctl pairable off; echo '{"ok":true}' ;;
+  *) echo '{"error":"seconds must be 0, 60 or 180"}' ;;
+ esac ;;
+call:battery_gatt)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var action action
+ case "$action" in
+  on) /etc/init.d/mu300-bt-battery enable && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-battery start && echo '{"ok":true}' || echo '{"error":"could not start battery service"}' ;;
+  off) /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-battery stop && /etc/init.d/mu300-bt-battery disable && echo '{"ok":true}' || echo '{"error":"could not stop battery service"}' ;;
+  *) echo '{"error":"action must be on or off"}' ;;
+ esac ;;
+call:device_action)
+ . /usr/share/libubox/jshn.sh
+ ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var mac mac; json_get_var action action
+ printf '%s\n' "$mac" | grep -Eq '^[[:xdigit:]][[:xdigit:]](:[[:xdigit:]][[:xdigit:]]:){4}[[:xdigit:]][[:xdigit:]]$' || { echo '{"error":"invalid address"}'; exit 0; }
+ case "$action" in
+  trust|untrust|connect|disconnect|remove) ctl "$action" "$mac" && echo '{"ok":true}' || echo '{"error":"bluetooth operation failed"}' ;;
+  *) echo '{"error":"invalid action"}' ;;
+ esac ;;
+*) exit 1 ;;
+esac
