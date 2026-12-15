@@ -5,4 +5,4 @@
 # NAME=MU300-U30-Air
 
 # Reconnect paired phones when they come back in range (10 = 10s between scans).
-# AUTOCONNECT_INTERVAL=30
+# AUTOCONNECT_INTERVAL=15

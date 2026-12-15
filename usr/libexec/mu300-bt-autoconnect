@@ -3,7 +3,7 @@
 # Configuration: /etc/mu300/bluetooth.conf
 . /etc/mu300/bluetooth.conf 2>/dev/null || true
 NAME=${NAME:-MU300-U30-Air}
-INTERVAL=${AUTOCONNECT_INTERVAL:-30}
+INTERVAL=${AUTOCONNECT_INTERVAL:-15}
 CTL=/opt/mu300/busybox-bin/timeout
 ctl() { "$CTL" "${CTL_TIMEOUT:-10}" /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
 info() { "$CTL" 5 /usr/bin/bluetoothctl info "$1" 2>/dev/null; }
@@ -34,15 +34,20 @@ ctl advertise peripheral
 while :; do
   unblock_bt
   ctl advertise peripheral
+  "$CTL" 5 /usr/bin/btmgmt connectable on >/dev/null 2>&1 || true
   # keep the alias stable
   ctl system-alias "$NAME"
   # any paired phone that is not connected: trust it and try an active reconnect
-  "$CTL" 5 /usr/bin/bluetoothctl devices Paired 2>/dev/null | while read -r _ mac _; do
-    [ -n "$mac" ] || continue
+  "$CTL" 5 /usr/bin/bluetoothctl devices 2>/dev/null | while read -r kind mac _; do
+    [ "$kind" = Device ] || continue
+    printf '%s\n' "$mac" | grep -Eq '^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$' || continue
     text=$(info "$mac")
+    printf '%s' "$text" | grep -q 'Paired: yes' || continue
     printf '%s' "$text" | grep -q 'Connected: yes' && continue
     printf '%s' "$text" | grep -q 'Trusted: yes' || ctl trust "$mac"
-    ctl connect "$mac"
+    logger -t mu300-bt-autoconnect "reconnect $mac" 2>/dev/null || true
+    ctl connect "$mac"; rc=$?
+    logger -t mu300-bt-autoconnect "connect $mac rc=$rc" 2>/dev/null || true
   done
   sleep "$INTERVAL"
 done
