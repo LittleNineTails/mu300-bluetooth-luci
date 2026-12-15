@@ -1,0 +1,48 @@
+#!/bin/sh
+# Keep the controller powered and reconnect paired phones when they come back in range.
+# Configuration: /etc/mu300/bluetooth.conf
+. /etc/mu300/bluetooth.conf 2>/dev/null || true
+NAME=${NAME:-MU300-U30-Air}
+INTERVAL=${AUTOCONNECT_INTERVAL:-30}
+CTL=/opt/mu300/busybox-bin/timeout
+ctl() { "$CTL" "${CTL_TIMEOUT:-10}" /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
+info() { "$CTL" 5 /usr/bin/bluetoothctl info "$1" 2>/dev/null; }
+unblock_bt() {
+  for node in /sys/class/rfkill/rfkill*; do
+    [ -r "$node/type" ] || continue
+    [ "$(cat "$node/type" 2>/dev/null)" = bluetooth ] || continue
+    [ -w "$node/soft" ] && echo 0 > "$node/soft" 2>/dev/null || true
+  done
+}
+wait_controller() {
+  n=0
+  while [ ! -e /sys/class/bluetooth/hci0 ] && [ "$n" -lt 120 ]; do n=$((n+1)); sleep 1; done
+  [ -e /sys/class/bluetooth/hci0 ] || exit 0
+}
+wait_controller
+unblock_bt
+# power on and name the adapter; the pairing window still owns discoverable/pairable
+ctl system-alias "$NAME"
+n=0
+while [ "$n" -lt 30 ]; do
+  ctl power on
+  /usr/bin/bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && break
+  n=$((n+1)); sleep 1
+done
+# advertise the BLE peripheral (battery service) so bonded phones can reconnect
+ctl advertise peripheral
+while :; do
+  unblock_bt
+  ctl advertise peripheral
+  # keep the alias stable
+  ctl system-alias "$NAME"
+  # any paired phone that is not connected: trust it and try an active reconnect
+  "$CTL" 5 /usr/bin/bluetoothctl devices Paired 2>/dev/null | while read -r _ mac _; do
+    [ -n "$mac" ] || continue
+    text=$(info "$mac")
+    printf '%s' "$text" | grep -q 'Connected: yes' && continue
+    printf '%s' "$text" | grep -q 'Trusted: yes' || ctl trust "$mac"
+    ctl connect "$mac"
+  done
+  sleep "$INTERVAL"
+done

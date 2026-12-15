@@ -1,6 +1,6 @@
 #!/bin/sh
 case "$1:$2" in
-list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""}}' ;;
+list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""}}' ;;
 call:status)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl "$@" 2>/dev/null; }
@@ -20,6 +20,9 @@ call:status)
  json_add_boolean discoverable "$(printf '%s' "$info" | grep -q 'Discoverable: yes' && echo 1 || echo 0)"
  json_add_boolean battery_gatt_enabled "$( [ -x /etc/rc.d/S64mu300-bt-battery ] && echo 1 || echo 0 )"
  json_add_boolean battery_gatt_running "$( ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0 )"
+ json_add_boolean advertising "$(printf '%s' "$info" | grep -q 'Powered: yes' && ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0)"
+ json_add_boolean auto_connect "$( ps w | grep -q '[m]u300-bt-autoconnect' && echo 1 || echo 0 )"
+ json_add_boolean auto_connect_enabled "$( [ -x /etc/rc.d/S64mu300-bt-autoconnect ] && echo 1 || echo 0 )"
  tmp=$(mktemp)
  ctl devices Paired > "$tmp" || true
  json_add_array paired
@@ -40,6 +43,11 @@ call:status)
  json_dump ;;
 call:pair_window)
  . /usr/share/libubox/jshn.sh
+ for node in /sys/class/rfkill/rfkill*; do
+  [ "$(cat "$node/type" 2>/dev/null)" = bluetooth ] || continue
+  [ -w "$node/soft" ] && echo 0 > "$node/soft" 2>/dev/null || true
+ done
+ /opt/mu300/busybox-bin/timeout 5 /usr/bin/bluetoothctl power on >/dev/null 2>&1 || true
  ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
  request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
  json_load "$request"; json_get_var seconds seconds
@@ -61,6 +69,15 @@ call:battery_gatt)
  case "$action" in
   on) /etc/init.d/mu300-bt-battery enable && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-battery start && echo '{"ok":true}' || echo '{"error":"could not start battery service"}' ;;
   off) /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-battery stop && /etc/init.d/mu300-bt-battery disable && echo '{"ok":true}' || echo '{"error":"could not stop battery service"}' ;;
+  *) echo '{"error":"action must be on or off"}' ;;
+ esac ;;
+call:auto_connect)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var action action
+ case "$action" in
+  on) /etc/init.d/mu300-bt-autoconnect enable && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-autoconnect start && echo '{"ok":true}' || echo '{"error":"could not start auto-connect"}' ;;
+  off) /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-autoconnect stop && /etc/init.d/mu300-bt-autoconnect disable && echo '{"ok":true}' || echo '{"error":"could not stop auto-connect"}' ;;
   *) echo '{"error":"action must be on or off"}' ;;
  esac ;;
 call:device_action)

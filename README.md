@@ -2,6 +2,14 @@
 
 Bluetooth controller, time-limited pairing, paired-device management, and BLE battery broadcast for ZTE U30 Air running MU300 OpenWrt.
 
+## Auto-connect and battery
+
+- The controller is kept powered and named `MU300-U30-Air`; the BLE Battery Service advertises `MU300-Battery` so a bonded phone can reconnect when it comes back in range.
+- A new `mu300-bt-autoconnect` service (installed enabled) keeps the adapter powered, advertises the BLE peripheral, trusts paired phones and actively reconnects each paired phone every `AUTOCONNECT_INTERVAL` seconds (default 30). It also clears the Bluetooth rfkill soft block, which the boot-time unblock can miss.
+- LuCI now has a **自动连接手机** switch and shows **BLE 广播** state; the paired-device table exposes connect/disconnect/trust/remove for multiple phones.
+- All paired phones are managed together: pair a phone once (pairing window), trust it, and it reconnects automatically when in range.
+- Configuration (`/etc/mu300/bluetooth.conf`): `NAME`, `AUTOCONNECT_INTERVAL`.
+
 ## Current status
 
 Validated on one U30 Air running MU300 LuCI v2026.12.08.1 and Linux 6.18.67:

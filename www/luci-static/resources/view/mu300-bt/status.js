@@ -7,6 +7,7 @@ const status = rpc.declare({ object: 'mu300-bt', method: 'status' });
 const pairWindow = rpc.declare({ object: 'mu300-bt', method: 'pair_window', params: ['seconds'] });
 const deviceAction = rpc.declare({ object: 'mu300-bt', method: 'device_action', params: ['mac', 'action'] });
 const batteryGatt = rpc.declare({ object: 'mu300-bt', method: 'battery_gatt', params: ['action'] });
+const autoConnect = rpc.declare({ object: 'mu300-bt', method: 'auto_connect', params: ['action'] });
 
 return view.extend({
 	load: status,
@@ -31,6 +32,9 @@ return view.extend({
 		const battery = E('input', { type: 'checkbox' });
 		battery.checked = !!s.battery_gatt_enabled;
 		const batteryState = E('span', {}, s.battery_gatt_running ? '运行中' : '已停止');
+		const auto = E('input', { type: 'checkbox' });
+		auto.checked = !!s.auto_connect_enabled;
+		const autoState = E('span', {}, s.auto_connect ? '运行中' : '已停止');
 
 		pairable.addEventListener('change', async () => {
 			pairable.disabled = true;
@@ -45,6 +49,18 @@ return view.extend({
 			}
 		});
 
+		auto.addEventListener('change', async () => {
+			auto.disabled = true;
+			try {
+				await result(autoConnect(auto.checked ? 'on' : 'off'));
+				autoState.textContent = auto.checked ? '运行中' : '已停止';
+			} catch (e) {
+				auto.checked = !auto.checked;
+				notify(e.message);
+			} finally {
+				auto.disabled = false;
+			}
+		});
 		battery.addEventListener('change', async () => {
 			battery.disabled = true;
 			try {
@@ -102,7 +118,9 @@ return view.extend({
 				row('设备名称', s.alias || 'MU300-U30-Air'),
 				row('蓝牙状态', s.powered ? '已开启' : '未开启'),
 				row('本机电量', Number.isInteger(s.battery) ? s.battery + '%' : '不可用'),
-				row('BLE 电量服务', [battery, ' ', batteryState, ' · Battery Service 0x180F'])
+				row('BLE 电量服务', [battery, ' ', batteryState, ' · Battery Service 0x180F']),
+				row('BLE 广播', s.advertising ? '已开启' : '未开启'),
+				row('自动连接手机', [auto, ' ', autoState, ' · 已配对手机靠近时自动重连'])
 			]),
 			E('div', { class: 'cbi-section' }, [
 				E('h3', { class: 'content' }, '配对与设备'),

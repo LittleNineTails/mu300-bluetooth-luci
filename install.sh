@@ -18,10 +18,12 @@ cp etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-agent
 cp etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-battery
 cp usr/libexec/rpcd/mu300-bt /usr/libexec/rpcd/mu300-bt
 cp usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-battery-gatt.py
+cp usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-autoconnect
+cp etc/init.d/mu300-bt-autoconnect /etc/init.d/mu300-bt-autoconnect
 cp usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/luci/menu.d/
 cp usr/share/rpcd/acl.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/
 cp www/luci-static/resources/view/mu300-bt/status.js /www/luci-static/resources/view/mu300-bt/
-chmod 755 /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py
+chmod 755 /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-autoconnect /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-autoconnect
 chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
 /etc/init.d/dbus enable
 /etc/init.d/bluetoothd enable
@@ -32,6 +34,8 @@ chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/men
 /etc/init.d/mu300-bluetooth start
 /etc/init.d/mu300-bt-agent start
 /etc/init.d/mu300-bt-battery enable
+/etc/init.d/mu300-bt-autoconnect enable
+/etc/init.d/mu300-bt-autoconnect start
 /etc/init.d/mu300-bt-battery start
 rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
