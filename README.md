@@ -2,6 +2,14 @@
 
 Bluetooth controller, time-limited pairing, paired-device management, and BLE battery broadcast for ZTE U30 Air running MU300 OpenWrt.
 
+## HFP Hands-Free profile
+
+A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-hfp`) is registered with BlueZ so a paired phone sees U30 as a headset and keeps/re-establishes the BR/EDR connection. It publishes the HFP HF UUID `111e` with an SDP record and performs the basic AT startup (`AT+BRSF`, `AT+CIND`, `AT+CMER`, `AT+CHLD`).
+
+- After deploying this version, **re-pair the phone once** so the phone re-reads the SDP record and sees the headset service.
+- Reconnect attempts still run every 15 s; successful attaches log `HFP NewConnection` in `logread`.
+- SCO audio routing to AirSIM is not implemented yet.
+
 ## Auto-connect and battery
 
 - The controller is kept powered and named `MU300-U30-Air`; the BLE Battery Service advertises `MU300-Battery` so a bonded phone can reconnect when it comes back in range.
