@@ -112,7 +112,7 @@ async def main():
     manager = obj.get_interface("org.bluez.ProfileManager1")
     options = {
         "Name": Variant("s", "MU300 Hands-Free"),
-        "Role": Variant("s", "server"),
+        "Role": Variant("s", "client"),
         "RequireAuthentication": Variant("b", True),
         "RequireAuthorization": Variant("b", False),
         "AutoConnect": Variant("b", True),
