@@ -41,7 +41,7 @@ chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/men
 /etc/init.d/mu300-bt-hfp restart
 /etc/init.d/mu300-bt-autoconnect enable
 /etc/init.d/mu300-bt-autoconnect restart
-/etc/init.d/mu300-bt-battery start
+/etc/init.d/mu300-bt-battery restart
 rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*.json
 /etc/init.d/rpcd restart
 echo "Bluetooth service and LuCI page installed. Pairing is not discoverable until explicitly opened."
