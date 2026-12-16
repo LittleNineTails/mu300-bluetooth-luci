@@ -11,6 +11,8 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 - Reconnect attempts run every `AUTOCONNECT_INTERVAL` seconds (default 15; a full iteration can take about 30 s because each BlueZ call is bounded).
 - The adapter class is set to `0x240404` (Audio/Video, Wearable Headset) so phones recognise the device as a headset.
 - SCO audio routing to AirSIM is not implemented yet.
+- Apple-specific headset battery reporting is implemented in the same HFP session: after the SLC the U30 sends `AT+XAPL=01EC-0001-0100,2` (feature bit 1: battery reporting), then `AT+IPHONEACCEV=1,1,<0-9>` initially and every 30 s when the level changes. Apple's HFP battery indication displays a headset battery icon on iPhone/iPad, and Android's framework also parses this Apple vendor-specific command. The value has ten steps (the device's exact percentage remains available through the BLE Battery Service). Both the iPhone and Android phone returned `+XAPL=...` in the test.
+- SCO audio routing to AirSIM is not implemented yet.
 
 ## Auto-connect and battery
 
@@ -35,7 +37,7 @@ Validated on one U30 Air running MU300 LuCI v2026.12.08.1 and Linux 6.18.67:
 - LittleNineTails Wi-Fi AP and AirSIM processes remained running during integration.
 - 2026-12-16: HFP client-role profile connected to the paired iPhone; `bluetoothctl connect` returned 0 and the HFP SLC command exchange was logged. After a forced disconnect, the auto-connect loop restored the connection within one iteration (about 30 s). The adapter reports class `0x240404`.
 
-Phone-side GATT reads, reboot persistence after the startup fix, and connect/trust/remove actions in a browser session have not been tested yet. The U30 actively initiates the HFP connection; an iPhone-initiated automatic return has not been observed. BLE battery service does not make iOS/Android show a normal headset battery indicator. AirSIM HFP/SCO audio routing is not implemented.
+Phone-side GATT reads, reboot persistence after the startup fix, and connect/trust/remove actions in a browser session have not been tested yet. The U30 actively initiates the HFP connection; an iPhone-initiated automatic return has not been observed. Both the iPhone and the Android phone accepted `AT+XAPL` and battery-level events during testing, but the user-side battery indicator still needs verification. AirSIM HFP/SCO audio routing is not implemented.
 
 ## Requirements
 
@@ -77,7 +79,7 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 
 ## Known limitations
 
-- Android/iOS system headset battery indicators generally require headset profiles; a generic BLE Battery Service is available to BLE scanner/client apps but does not guarantee a system-level battery widget.
+- The BLE GATT Battery Service (`0x180F`, `0x2A19`) is implemented at BAS v1.0; phone system UIs do not universally surface generic BLE battery, and iOS 26's BLE Battery Service support additionally defines a Battery Level Status characteristic (`0x2BED`) that is not implemented here yet. The HFP Apple battery reporting above is the current system-level path. A companion app/scanner can read the exact BLE value.
 - BLE GATT read/notify was not validated from the paired phone.
 - HFP/SCO audio is not integrated with AirSIM.
 - Boot persistence after the GATT start and headset-class fixes still needs a reboot check.

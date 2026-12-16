@@ -3,6 +3,8 @@
 import asyncio
 import os
 import threading
+import time
+from pathlib import Path
 
 from dbus_fast import BusType, Variant
 from dbus_fast.aio import MessageBus
@@ -10,6 +12,10 @@ from dbus_fast.service import ServiceInterface, method
 
 PROFILE = "/org/mu300/hfp"
 UUID = "0000111e-0000-1000-8000-00805f9b34fb"
+CAPACITY = Path("/sys/class/power_supply/sc27xx-fgu/capacity")
+# Apple accessory battery reporting over HFP: AT+XAPL announces battery support
+# (feature bit 1), AT+IPHONEACCEV reports the level in ten steps (0-9).
+XAPL = "AT+XAPL=01EC-0001-0100,2\r"
 # Hands-Free record (profile id 0x111e, version 1.7). BlueZ adds the RFCOMM protocol descriptor.
 RECORD = """<?xml version="1.0" encoding="UTF-8" ?>
 <record>
@@ -27,6 +33,10 @@ class Session:
         self.device = device
         self.fd = fd
         self.stop = False
+        self.ok_count = 0
+        self.xapl_sent = False
+        self.xapl_ack = False
+        self.last_battery = None
         os.set_blocking(fd, False)
         threading.Thread(target=self.loop, daemon=True).start()
 
@@ -43,6 +53,43 @@ class Session:
         self.send("AT+CIND?\r")
         self.send("AT+CMER=3,0,0,1\r")
         self.send("AT+CHLD=?\r")
+        # XAPL must be sent after the SLC; the response count is bounded and
+        # falls back to a timer so a missing optional response cannot stop
+        # battery reporting.
+        threading.Thread(target=self.apple_battery, daemon=True).start()
+
+    def battery_step(self):
+        try:
+            percent = int(CAPACITY.read_text().strip())
+        except (OSError, ValueError):
+            return None
+        return max(0, min(9, percent // 10))
+
+    def report_battery(self, force=False):
+        step = self.battery_step()
+        if step is None:
+            return
+        if not force and step == self.last_battery:
+            return
+        self.last_battery = step
+        self.send("AT+IPHONEACCEV=1,1,%d\r" % step)
+        print("HFP battery", step, flush=True)
+
+    def apple_battery(self):
+        deadline = time.monotonic() + 2
+        while not self.stop and self.ok_count < 5 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        if self.stop or self.xapl_sent:
+            return
+        self.xapl_sent = True
+        self.send(XAPL)
+        deadline = time.monotonic() + 1.5
+        while not self.stop and not self.xapl_ack and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.report_battery(force=True)
+        while not self.stop:
+            time.sleep(30)
+            self.report_battery()
 
     def loop(self):
         buf = b""
@@ -66,6 +113,10 @@ class Session:
                     continue
                 text = line.decode("ascii", "replace")
                 print("HFP <-", text, flush=True)
+                if text.strip() == "OK":
+                    self.ok_count += 1
+                if text.startswith("+XAPL:"):
+                    self.xapl_ack = True
                 if not started and text.startswith("+BRSF:"):
                     started = True
             # keep the socket read loop responsive
