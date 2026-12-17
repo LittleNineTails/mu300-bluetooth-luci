@@ -37,8 +37,10 @@ while [ "$n" -lt 30 ]; do
   /usr/bin/bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && break
   n=$((n+1)); sleep 1
 done
-# advertise the BLE peripheral (battery service) so bonded phones can reconnect
-ctl advertise peripheral
+# The battery GATT service and the AirSIM VoBLE gateway own their own
+# LEAdvertisement1 objects.  Do not start a third generic peripheral
+# advertisement here: it advertised the adapter name (MU300-U30-Air) alongside
+# the AirSIM service and made iOS alternate between two peripheral names.
 set_device_class
 while :; do
   unblock_bt
@@ -48,7 +50,6 @@ while :; do
   DEVICE_CLASS=0x01010c
   . /etc/mu300/bluetooth.conf 2>/dev/null || true
   set_device_class
-  ctl advertise peripheral
   "$CTL" 5 /usr/bin/btmgmt connectable on >/dev/null 2>&1 || true
   # keep the alias stable
   ctl system-alias "$NAME"
