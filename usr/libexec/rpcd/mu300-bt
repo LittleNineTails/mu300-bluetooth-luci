@@ -1,6 +1,6 @@
 #!/bin/sh
 case "$1:$2" in
-list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""},"device_icon":{"icon":""}}' ;;
+list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""},"device_icon":{"icon":""},"hfp":{"action":""},"pan":{"action":""}}' ;;
 call:status)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl "$@" 2>/dev/null; }
@@ -17,7 +17,10 @@ call:status)
  info=$(ctl show 2>/dev/null || true)
  json_add_boolean powered "$(printf '%s' "$info" | grep -q 'Powered: yes' && echo 1 || echo 0)"
  json_add_string alias "$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Alias: //p' | head -n1)"
+ address=$(hciconfig hci0 2>/dev/null | sed -n 's/.*BD Address: \([^ ]*\).*/\1/p' | head -n1)
+ json_add_string address "$address"
  json_add_boolean discoverable "$(printf '%s' "$info" | grep -q 'Discoverable: yes' && echo 1 || echo 0)"
+ json_add_boolean pairable "$(printf '%s' "$info" | grep -q 'Pairable: yes' && echo 1 || echo 0)"
  class=$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Class: \([^ ]*\).*/\1/p' | head -n1)
  class_norm=$(printf '%s' "$class" | tr 'A-F' 'a-f' | sed 's/^0x0*//')
  case "$class_norm" in
@@ -33,6 +36,21 @@ call:status)
  json_add_boolean advertising "$(printf '%s' "$info" | grep -q 'Powered: yes' && ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0)"
  json_add_boolean auto_connect "$( ps w | grep -q '[m]u300-bt-autoconnect' && echo 1 || echo 0 )"
  json_add_boolean auto_connect_enabled "$( [ -x /etc/rc.d/S64mu300-bt-autoconnect ] && echo 1 || echo 0 )"
+ json_add_boolean bluez_battery_disabled "$(ps w | grep '[b]luetoothd' | grep -q -- '-P battery' && echo 1 || echo 0)"
+ json_add_boolean hfp_enabled "$([ -n "$(ls /etc/rc.d/S*mu300-bt-hfp 2>/dev/null)" ] && echo 1 || echo 0)"
+ json_add_boolean hfp_running "$(ps w | grep -q '[m]u300-bt-hfp.py' && echo 1 || echo 0)"
+ json_add_boolean hfp_guard_enabled "$([ -n "$(ls /etc/rc.d/S*airsim-hfp-guard 2>/dev/null)" ] && echo 1 || echo 0)"
+ json_add_boolean hfp_guard_running "$(ps w | grep -q '[a]irsim-hfp-guard' && echo 1 || echo 0)"
+ json_add_int hfp_connections "$(ls /run/mu300-bt-hfp/dev_* 2>/dev/null | wc -l | tr -d ' ')"
+ json_add_boolean pan_enabled "$([ -n "$(ls /etc/rc.d/S*mu300-bt-pan 2>/dev/null)" ] && echo 1 || echo 0)"
+ json_add_boolean pan_running "$(ps w | grep -q '[m]u300-bt-pan' && echo 1 || echo 0)"
+ json_add_int pan_connections "$(ip link show 2>/dev/null | grep -c 'bnep')"
+ json_add_string pan_bridge "br-lan"
+ json_add_boolean airsim_enabled "$([ -n "$(ls /etc/rc.d/S*airsim-voble 2>/dev/null)" ] && echo 1 || echo 0)"
+ json_add_boolean airsim_running "$(ps w | grep -q '[a]irsim-voble' && echo 1 || echo 0)"
+ json_add_boolean airsim_paired "$(grep -q '"paired":[[:space:]]*true' /run/airsim-voble-status.json 2>/dev/null && echo 1 || echo 0)"
+ json_add_boolean airsim_ready "$(grep -q '"ready":[[:space:]]*true' /run/airsim-voble-status.json 2>/dev/null && echo 1 || echo 0)"
+ json_add_string airsim_identity "$(sed -n 's/.*"identity": *"\([^"]*\)".*/\1/p' /run/airsim-voble-status.json 2>/dev/null | head -n1)"
  tmp=$(mktemp)
  ctl devices Paired > "$tmp" || true
  json_add_array paired
@@ -113,6 +131,44 @@ call:device_icon)
  mv "$tmp" "$file"
  /opt/mu300/busybox-bin/timeout 5 /usr/bin/hciconfig hci0 class "$class" >/dev/null 2>&1 || true
  echo '{"ok":true}' ;;
+call:hfp)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var action action
+ case "$action" in
+  on)
+   if /etc/init.d/mu300-bt-hfp enable && /etc/init.d/airsim-hfp-guard enable \
+      && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-hfp start \
+      && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/airsim-hfp-guard start; then
+    echo '{"ok":true}'
+   else
+    echo '{"error":"could not start HFP"}'
+   fi ;;
+  off)
+   /opt/mu300/busybox-bin/timeout 8 /etc/init.d/airsim-hfp-guard stop >/dev/null 2>&1 || true
+   /etc/init.d/airsim-hfp-guard disable >/dev/null 2>&1 || true
+   /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-hfp stop >/dev/null 2>&1 || true
+   /etc/init.d/mu300-bt-hfp disable >/dev/null 2>&1 || true
+   echo '{"ok":true}' ;;
+  *) echo '{"error":"action must be on or off"}' ;;
+ esac ;;
+call:pan)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var action action
+ case "$action" in
+  on)
+   if /etc/init.d/mu300-bt-pan enable && /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-pan start; then
+    echo '{"ok":true}'
+   else
+    echo '{"error":"could not start PAN"}'
+   fi ;;
+  off)
+   /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-pan stop >/dev/null 2>&1 || true
+   /etc/init.d/mu300-bt-pan disable >/dev/null 2>&1 || true
+   echo '{"ok":true}' ;;
+  *) echo '{"error":"action must be on or off"}' ;;
+ esac ;;
 call:device_action)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }

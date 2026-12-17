@@ -15,6 +15,53 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 - Apple-specific headset battery reporting is implemented in the same HFP session: after the SLC the U30 sends `AT+XAPL=01EC-0001-0100,2` (feature bit 1: battery reporting), then `AT+IPHONEACCEV=1,1,<0-9>` initially and every 30 s when the level changes. Apple's HFP battery indication displays a headset battery icon on iPhone/iPad, and Android's framework also parses this Apple vendor-specific command. The value has ten steps (the device's exact percentage remains available through the BLE Battery Service). Both the iPhone and Android phone returned `+XAPL=...` in the test.
 - SCO audio routing to AirSIM is not implemented yet.
 
+## HFP call guard
+
+An `airsim-hfp-guard` service (installed enabled) polls the local AirSIM call
+state. While an AirSIM call is active it stops the HFP profile and restarts it
+after the call. This prevents iOS from routing AirSIM call audio to the U30 HFP
+headset, where AirSIM PCM audio is not bridged. Ordinary phone HFP calls remain
+on the HFP profile. The LuCI HFP control enables/disables the HFP profile and
+this guard together.
+
+## Android Bluetooth PAN (internet fallback)
+
+The U30 can act as a Bluetooth NAP. `mu300-bt-pan` registers BlueZ's
+`org.bluez.NetworkServer1` NAP on `hci0` through the system D-Bus and keeps the
+D-Bus client alive (BlueZ unregisters the NAP when that client disconnects). The
+new connection is added to `br-lan`, so Android gets the existing DHCP and NAT
+path; no extra network/firewall configuration is needed. The bridge choice
+means this fallback works when the Wi-Fi AP fails but `br-lan` and dnsmasq are
+still alive; a completely failed LAN/DHCP stack would need a dedicated bridge.
+
+On Android: pair MU300, then open the MU300 device details and enable
+“Internet access”. If that entry is missing, first forget/unpair MU300 on the
+phone, open the U30 pairing window, and pair again; the phone may have cached
+the old SDP record before the NAP service existed. Android must not be using a
+preferred Wi-Fi/mobile-data route when testing the fallback. The U30 page shows
+the NAP service and `bnep` count.
+
+## BlueZ battery plugin adaptation
+
+iOS/BlueZ pairing showed BlueZ's `battery` plugin acting as a GATT client and
+reading the iPhone's Battery Service; with `Pairable=no` this produced a system
+pairing prompt and repeated link teardown. `install.sh` now starts `bluetoothd`
+with `-P battery` (backup at `/etc/init.d/bluetoothd.before-mu300-bt-luci`) and
+the U30 BLE battery GATT server remains an independent app-level service. The
+original init script is restored by `uninstall.sh` if it is still the backup.
+
+## Service page
+
+**Services > MU300 Bluetooth** uses the same card/KPI/control design as the
+battery plugin (`mu300.common`): a Bluetooth hero, live KPI cards, toggles for
+auto-connect, HFP, Android PAN, BLE battery service, a 180-second pairing
+window, device-icon selection, paired-device cards, and a details panel. The
+remove action and pairing window are important when re-pairing an Android
+phone to refresh its SDP cache. The page polls status every 3 seconds; the old RPC object could be
+missing while `rpcd` was running, so the installer and service mode now ensure
+`/usr/libexec/rpcd/mu300-bt` is executable and restarts `rpcd`.
+
+
 ## Auto-connect and battery
 
 - The controller is kept powered and named `MU300`; the BLE Battery Service advertises `MU300` so a bonded phone can reconnect when it comes back in range and the name matches the AirSIM VoBLE peripheral. The HFP auto-connect helper no longer starts a second generic peripheral advertisement; the battery service and AirSIM gateway own their own advertising instances.
@@ -45,9 +92,11 @@ Phone-side GATT reads beyond the Android system battery display, reboot persiste
 
 - MU300 / U30 Air with BlueZ 5.x and the MU300 Bluetooth firmware initializer and firmware files already installed.
 - `apk add python3-dbus-fast` for the BLE GATT server.
+- `libdbus-1` and its Python ctypes use for the Bluetooth NAP helper.
+- `luci-app-mu300` (`mu300.common`) for the battery-style LuCI page.
 - Root access to install service files.
 
-The installer does not download or replace firmware and does not restart an already-running Bluetooth H4 controller. It starts required services only if they are not already running, and leaves Wi-Fi and AirSIM alone.
+The installer does not download or replace firmware and does not restart an already-running Bluetooth H4 controller. It starts required services only if they are not already running, and leaves Wi-Fi and AirSIM alone. It also applies the `bluetoothd -P battery` adaptation if it is not already present.
 
 ## Install or update
 
@@ -74,10 +123,13 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `usr/libexec/mu300-bt-start`: MU300 H4 controller setup.
 - `usr/libexec/mu300-bt-hfp.py`: Hands-Free client profile.
 - `usr/libexec/mu300-bt-autoconnect`: configurable device class, BLE advertising and paired-phone reconnect loop.
+- `usr/libexec/airsim-hfp-guard`: pauses HFP while an AirSIM call is active.
+- `usr/libexec/mu300-bt-pan`: BlueZ NAP/BNEP helper for Android internet fallback.
+- `usr/libexec/mu300-bt-phy`: requests 2M PHY and 251-byte data length for new LE links.
 - `usr/libexec/mu300-bt-battery-gatt.py`: BlueZ D-Bus GATT Battery Service.
 - `usr/libexec/mu300-bt-battery-start`: boot-safe GATT starter (waits for controller/BlueZ/power).
 - `usr/libexec/rpcd/mu300-bt`: bounded LuCI RPC methods.
-- `www/luci-static/resources/view/mu300-bt/status.js`: LuCI-native `cbi-map`, `cbi-section`, `cbi-value` and table layout.
+- `www/luci-static/resources/view/mu300-bt/status.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
 
 ## Known limitations
 

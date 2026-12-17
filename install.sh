@@ -8,7 +8,19 @@ done
 test -x /usr/bin/btattach
 test -x /usr/bin/bluetoothctl
 test -x /usr/bin/bluetoothd
+
+
+# iOS AirSIM pairing: stop BlueZ's battery plugin from acting as a GATT client
+# and reading the iPhone Battery Service (it triggers a system pairing prompt
+# and link teardown). Keep the original init script for uninstall.
+if [ -e /etc/init.d/bluetoothd ] && ! grep -q -- '-P battery' /etc/init.d/bluetoothd; then
+  cp -p /etc/init.d/bluetoothd /etc/init.d/bluetoothd.before-mu300-bt-luci
+  sed -i '/procd_set_param command/ s/"$PROG" -n/"$PROG" -n -P battery/' /etc/init.d/bluetoothd
+  /etc/init.d/bluetoothd restart
+fi
 python3 -c 'import dbus_fast' 2>/dev/null || { echo "Install dependency with: apk add python3-dbus-fast" >&2; exit 1; }
+python3 -c 'import ctypes; ctypes.CDLL("libdbus-1.so.3")' 2>/dev/null || { echo "Missing libdbus-1 (used by the Bluetooth PAN NAP helper)" >&2; exit 1; }
+test -s /www/luci-static/resources/mu300/common.js || { echo "Missing luci-app-mu300 (mu300.common is required by the Bluetooth page)" >&2; exit 1; }
 mkdir -p /etc/mu300 /var/lib/mu300 /www/luci-static/resources/view/mu300-bt
 test -e /etc/mu300/bluetooth.conf || cp etc/mu300/bluetooth.conf.example /etc/mu300/bluetooth.conf
 chmod 600 /etc/mu300/bluetooth.conf
@@ -23,10 +35,16 @@ cp usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-autoconnect
 cp etc/init.d/mu300-bt-autoconnect /etc/init.d/mu300-bt-autoconnect
 cp usr/libexec/mu300-bt-hfp.py /usr/libexec/mu300-bt-hfp.py
 cp etc/init.d/mu300-bt-hfp /etc/init.d/mu300-bt-hfp
+cp usr/libexec/mu300-bt-pan /usr/libexec/mu300-bt-pan
+cp etc/init.d/mu300-bt-pan /etc/init.d/mu300-bt-pan
+cp usr/libexec/mu300-bt-phy /usr/libexec/mu300-bt-phy
+cp etc/init.d/mu300-bt-phy /etc/init.d/mu300-bt-phy
+cp usr/libexec/airsim-hfp-guard /usr/libexec/airsim-hfp-guard
+cp etc/init.d/airsim-hfp-guard /etc/init.d/airsim-hfp-guard
 cp usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/luci/menu.d/
 cp usr/share/rpcd/acl.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/
 cp www/luci-static/resources/view/mu300-bt/status.js /www/luci-static/resources/view/mu300-bt/
-chmod 755 /usr/libexec/mu300-bt-battery-start /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-autoconnect /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-hfp.py /etc/init.d/mu300-bt-hfp
+chmod 755 /usr/libexec/mu300-bt-battery-start /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-autoconnect /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-hfp.py /etc/init.d/mu300-bt-hfp /usr/libexec/mu300-bt-pan /etc/init.d/mu300-bt-pan /usr/libexec/mu300-bt-phy /etc/init.d/mu300-bt-phy /usr/libexec/airsim-hfp-guard /etc/init.d/airsim-hfp-guard
 chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
 /etc/init.d/dbus enable
 /etc/init.d/bluetoothd enable
@@ -39,6 +57,12 @@ chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/men
 /etc/init.d/mu300-bt-battery enable
 /etc/init.d/mu300-bt-hfp enable
 /etc/init.d/mu300-bt-hfp restart
+/etc/init.d/mu300-bt-pan enable
+/etc/init.d/mu300-bt-pan restart
+/etc/init.d/mu300-bt-phy enable
+/etc/init.d/mu300-bt-phy restart
+/etc/init.d/airsim-hfp-guard enable
+/etc/init.d/airsim-hfp-guard restart
 /etc/init.d/mu300-bt-autoconnect enable
 /etc/init.d/mu300-bt-autoconnect restart
 /etc/init.d/mu300-bt-battery restart
