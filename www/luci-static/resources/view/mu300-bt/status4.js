@@ -50,7 +50,7 @@ var CSS = `
 .mbth-chart-empty{padding-top:58px;text-align:center;color:var(--text-muted,var(--text-light,#777));font-size:.78rem}
 .mbth-switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 @media(max-width:700px){.mbth-switches{grid-template-columns:1fr}}
-.mbth-toggle{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-sunken,rgba(127,127,127,.06));border:1px solid color-mix(in oklab,var(--hairline,var(--border,#ddd)) 65%,transparent)}
+.mbth-toggle{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-sunken,rgba(127,127,127,.06));border:1px solid color-mix(in oklab,var(--hairline,var(--border,#ddd)) 65%,transparent);cursor:pointer}
 .mbth-toggle-text{min-width:0;flex:1 1 auto}
 .mbth-toggle-text b{display:block;font-size:.86rem;font-weight:650;line-height:1.25}
 .mbth-toggle-text span{display:block;font-size:.69rem;color:var(--text-muted,var(--text-light,#777));line-height:1.35;margin-top:2px}
@@ -66,7 +66,10 @@ var CSS = `
 .mbth-seg .mud-btn.on{background:var(--brand,var(--primary,#2f7bf6));color:var(--on-brand,#fff)}
 .mbth-pairbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
 .mbth-pairtext{min-width:0;flex:1 1 240px}
+.mbth-pairtitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mbth-pairtext b{display:block;font-size:.9rem}
+.mbth-pairstate{display:inline-block;font-size:.68rem;line-height:1.4;padding:2px 8px;border-radius:999px;background:var(--surface-sunken,rgba(127,127,127,.06));color:var(--text-muted,var(--text-light,#777));font-variant-numeric:tabular-nums}
+.mbth-pairstate.on{background:color-mix(in oklab,var(--brand,var(--primary,#2f7bf6)) 14%,transparent);color:var(--brand,var(--primary,#2f7bf6))}
 .mbth-pairtext span{display:block;font-size:.7rem;color:var(--text-muted,var(--text-light,#777));line-height:1.4;margin-top:2px}
 .mbth-pairbtn{flex:0 0 auto}
 .mbth-pairbtn.on{background:color-mix(in oklab,var(--brand,var(--primary,#2f7bf6)) 14%,transparent);border-color:color-mix(in oklab,var(--brand,var(--primary,#2f7bf6)) 45%,transparent);color:var(--brand,var(--primary,#2f7bf6))}
@@ -196,17 +199,34 @@ return view.extend({
 
 		var switches = {};
 		var refreshing = false;
+		var refreshQueued = false;
+
+		function statusWithTimeout() {
+			return Promise.race([
+				getStatus(),
+				new Promise(function(_, reject) {
+					setTimeout(function() { reject(new Error('状态查询超时')); }, 6000);
+				})
+			]);
+		}
 
 		function refresh() {
-			if (refreshing) return Promise.resolve();
+			if (refreshing) {
+				refreshQueued = true;
+				return Promise.resolve();
+			}
 			refreshing = true;
-			return getStatus().then(function(x) {
+			return statusWithTimeout().then(function(x) {
 				current = x;
 				update(x);
 			}).catch(function() {
 				/* keep the previous state */
 			}).then(function() {
 				refreshing = false;
+				if (refreshQueued) {
+					refreshQueued = false;
+					setTimeout(refresh, 0);
+				}
 			});
 		}
 
@@ -218,6 +238,7 @@ return view.extend({
 				return refresh();
 			}).catch(function(error) {
 				notify((error && error.message) || '操作失败');
+				refresh();
 			}).then(function() {
 				button.disabled = false;
 			});
@@ -227,12 +248,22 @@ return view.extend({
 			var sw = E('button', {
 				type: 'button', class: 'mbth-switch', role: 'switch', 'aria-checked': 'false'
 			}, E('span', { class: 'mbth-knob' }));
-			sw.addEventListener('click', function() { run(sw, action); });
+			sw.addEventListener('click', function() {
+				var next = !sw.classList.contains('on');
+				sw.classList.toggle('on', next);
+				sw.setAttribute('aria-checked', next ? 'true' : 'false');
+				run(sw, action);
+			});
 			switches[key] = sw;
-			return E('div', { class: 'mbth-toggle' }, [
+			var row = E('div', { class: 'mbth-toggle' }, [
 				E('div', { class: 'mbth-toggle-text' }, [E('b', {}, title), E('span', {}, subtitle)]),
 				sw
 			]);
+			row.addEventListener('click', function(event) {
+				if (event.target === sw || sw.contains(event.target) || sw.disabled) return;
+				sw.click();
+			});
+			return row;
 		}
 
 		var autoRow = makeSwitch('auto', '自动连接手机', '已配对设备靠近时自动重连', function() {
@@ -273,9 +304,10 @@ return view.extend({
 		pairBtn.addEventListener('click', function() {
 			run(pairBtn, function() { return pairWindow(isTrue(current.discoverable) ? 0 : 180); });
 		});
+		var pairCountdown = E('span', { class: 'mbth-pairstate' }, '未开放');
 		var pairBar = E('div', { class: 'mud-card mbth-pairbar' }, [
 			E('div', { class: 'mbth-pairtext' }, [
-				E('b', {}, '配对窗口'),
+				E('div', { class: 'mbth-pairtitle' }, [E('b', {}, '配对窗口'), pairCountdown]),
 				E('span', {}, '开放 180 秒；手机先忽略 MU300，再移除旧设备并重新配对，可刷新 Android Internet access 的 SDP 缓存')
 			]),
 			pairBtn
@@ -321,6 +353,22 @@ return view.extend({
 		var netHistory = [];
 		var lastDown = null;
 		var lastUp = null;
+		var pairRemaining = 0;
+		var pairSyncAt = 0;
+
+		function updatePairCountdown() {
+			var remaining = Math.max(0, pairRemaining - Math.floor((Date.now() - pairSyncAt) / 1000));
+			if (isTrue(current.discoverable) && remaining > 0) {
+				pairCountdown.textContent = '剩余 ' + remaining + ' 秒';
+				pairCountdown.classList.add('on');
+			} else if (isTrue(current.discoverable)) {
+				pairCountdown.textContent = '可被发现';
+				pairCountdown.classList.add('on');
+			} else {
+				pairCountdown.textContent = '未开放';
+				pairCountdown.classList.remove('on');
+			}
+		}
 
 		function drawNetwork() {
 			while (netChart.firstChild) netChart.removeChild(netChart.firstChild);
@@ -433,7 +481,7 @@ return view.extend({
 						var up = Math.max(0, (tx - prevNet.tx) / dt);
 						lastDown = down; lastUp = up;
 						netHistory.push({ t: now, down: down, up: up });
-						if (netHistory.length > 90) netHistory.shift();
+						if (netHistory.length > 125) netHistory.shift();
 					}
 					prevNet = { t: now, rx: rx, tx: tx };
 				}
@@ -485,6 +533,9 @@ return view.extend({
 
 			pairBtn.classList.toggle('on', isTrue(x.discoverable));
 			pairBtn.textContent = isTrue(x.discoverable) ? '关闭配对窗口' : '开放配对窗口';
+			pairRemaining = Math.max(0, Number(x.pair_remaining) || 0);
+			pairSyncAt = Date.now();
+			updatePairCountdown();
 
 			setText(adaptersNode, (x.controllers || []).join('、') || '未注册');
 			setText(moreAddress, label(x.address));
@@ -505,7 +556,8 @@ return view.extend({
 
 		update(s);
 		setTimeout(drawNetwork, 0);
-		setInterval(refresh, 2000);
+		setInterval(refresh, 1000);
+		setInterval(updatePairCountdown, 1000);
 
 		return E('div', { class: 'mud' }, [
 			E('style', {}, CSS),

@@ -21,6 +21,15 @@ call:status)
  json_add_string address "$address"
  json_add_boolean discoverable "$(printf '%s' "$info" | grep -q 'Discoverable: yes' && echo 1 || echo 0)"
  json_add_boolean pairable "$(printf '%s' "$info" | grep -q 'Pairable: yes' && echo 1 || echo 0)"
+ pair_remaining=0
+ if [ -r /var/run/mu300-bt-pair-window.until ]; then
+   read -r pair_until < /var/run/mu300-bt-pair-window.until
+   case "$pair_until" in
+    ''|*[!0-9]*) ;;
+    *) now=$(date +%s); [ "$pair_until" -gt "$now" ] && pair_remaining=$((pair_until - now)) ;;
+   esac
+ fi
+ json_add_int pair_remaining "$pair_remaining"
  class=$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Class: \([^ ]*\).*/\1/p' | head -n1)
  class_norm=$(printf '%s' "$class" | tr 'A-F' 'a-f' | sed 's/^0x0*//')
  case "$class_norm" in
@@ -85,14 +94,18 @@ call:pair_window)
  request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
  json_load "$request"; json_get_var seconds seconds
  case "$seconds" in
-  60|180) ctl system-alias MU300 || true
+  60|180)
+   if [ -s /var/run/mu300-bt-pair-window.pid ]; then kill "$(cat /var/run/mu300-bt-pair-window.pid)" 2>/dev/null || true; fi
+   rm -f /var/run/mu300-bt-pair-window.pid /var/run/mu300-bt-pair-window.until
+   ctl system-alias MU300 || true
    ctl discoverable-timeout "$seconds" || true
    ctl pairable-timeout "$seconds" || true
    ctl pairable on && ctl discoverable on || { echo '{"error":"BlueZ did not enable pairing"}'; exit 0; }
-   (sleep "$seconds"; ctl discoverable off; ctl pairable off; rm -f /var/run/mu300-bt-pair-window.pid) </dev/null >/dev/null 2>&1 &
+   echo $(( $(date +%s) + seconds )) > /var/run/mu300-bt-pair-window.until
+   (sleep "$seconds"; ctl discoverable off; ctl pairable off; rm -f /var/run/mu300-bt-pair-window.pid /var/run/mu300-bt-pair-window.until) </dev/null >/dev/null 2>&1 &
    echo $! > /var/run/mu300-bt-pair-window.pid
    echo '{"ok":true}' ;;
-  0) if [ -s /var/run/mu300-bt-pair-window.pid ]; then kill "$(cat /var/run/mu300-bt-pair-window.pid)" 2>/dev/null || true; rm -f /var/run/mu300-bt-pair-window.pid; fi; ctl discoverable off; ctl pairable off; echo '{"ok":true}' ;;
+  0) if [ -s /var/run/mu300-bt-pair-window.pid ]; then kill "$(cat /var/run/mu300-bt-pair-window.pid)" 2>/dev/null || true; rm -f /var/run/mu300-bt-pair-window.pid; fi; rm -f /var/run/mu300-bt-pair-window.until; ctl discoverable off; ctl pairable off; echo '{"ok":true}' ;;
   *) echo '{"error":"seconds must be 0, 60 or 180"}' ;;
  esac ;;
 call:battery_gatt)

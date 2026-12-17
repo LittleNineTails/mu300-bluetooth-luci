@@ -59,9 +59,11 @@ AirSIM), a Bluetooth network card with live download/upload speed and a
 two-minute history chart, a Bluetooth link/device summary, a pairing window,
 device-icon selection, paired-device cards, and a details panel. The four
 switches (auto-connect, HFP, Android PAN, BLE battery service) use compact
-slider controls. The remove action and pairing window are important when
+slider controls with immediate visual state; failed RPCs are shown and the UI
+refreshes. The pairing window reports a live countdown and a new window
+replaces any older timeout. The remove action and pairing window are important when
 re-pairing an Android phone to refresh its SDP cache. The page polls status
-every 2 seconds; the old RPC object could be missing while `rpcd` was running,
+every 1 second; the old RPC object could be missing while `rpcd` was running,
 so the installer and service mode now ensure `/usr/libexec/rpcd/mu300-bt` is
 executable and restarts `rpcd`. The speed chart samples
 `/sys/class/net/bnep*/statistics`; its short history is per-page-session and is
@@ -140,7 +142,7 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `usr/libexec/mu300-bt-battery-gatt.py`: BlueZ D-Bus GATT Battery Service.
 - `usr/libexec/mu300-bt-battery-start`: boot-safe GATT starter (waits for controller/BlueZ/power).
 - `usr/libexec/rpcd/mu300-bt`: bounded LuCI RPC methods.
-- `www/luci-static/resources/view/mu300-bt/status3.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
+- `www/luci-static/resources/view/mu300-bt/status4.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
 
 ## Known limitations
 
