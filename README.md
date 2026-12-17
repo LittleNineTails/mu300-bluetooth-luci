@@ -29,18 +29,16 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 Validated on one U30 Air running MU300 LuCI v2026.12.08.1 and Linux 6.18.67:
 
 - Marlin3/SC2355 controller attached through `/dev/ttyBT0` using the installed MU300 firmware initializer.
-- BlueZ 5.83 sees `hci0`; the local phone pairing survives LuCI/RPC updates.
-- Status RPC reports adapter, power, alias, battery, pairing and connection state with bounded BlueZ calls.
-- Pairing window toggles discoverability and pairability for 180 seconds; explicit close was verified.
-- BLE Battery Service `0x180F` now includes Battery Level `0x2A19` and Battery Level Status `0x2BED` (BAS v1.1), plus the `MU300-Battery` advertisement. The Battery Level Status carries the power state (battery present, wired/full/charging state, charge level) and the same battery level. Android was observed showing the exact 82 % level while connected over BLE.
-- The BLE broadcast switch toggled BlueZ active advertisements `1 -> 0 -> 1`.
+- BlueZ 5.83 sees `hci0`; local phone pairings survive LuCI/RPC updates.
+- HFP client-role reconnects both an iPhone and an Android phone; both keep HFP/BR-EDR and BLE links. After both HFP sessions were dropped while the BLE links stayed up, the marker-based reconnect restored both.
+- BLE Battery Service `0x180F` includes Battery Level `0x2A19` and Battery Level Status `0x2BED` (BAS v1.1), plus the `MU300-Battery` advertisement. Android showed the exact 82 % battery while BLE-connected. iPhone battery display after the BAS v1.1 addition is still to be confirmed.
+- The HFP Apple battery commands (`AT+XAPL`, `AT+IPHONEACCEV`) are accepted by both phones; Android's system UI showed the U30 battery, while the iPhone indicator needs checking in Control Center / the Batteries widget rather than Settings > Bluetooth.
+- The adapter class defaults to `0x01010c` (Computer/Laptop) as an Android icon test. Both phones stayed HFP- and BLE-connected after the change. Set `DEVICE_CLASS=0x240404` in `/etc/mu300/bluetooth.conf` to return to the headset icon.
+- `mu300-bt-autoconnect` uses per-session HFP markers rather than the generic BlueZ `Connected` property, so an LE-only connection cannot hide a missing HFP link. It clears the rfkill soft block and re-sets the configured device class each loop.
+- `mu300-bt-battery` is started by a procd wrapper that waits for `hci0` and adapter power, avoiding the post-boot "active with no instances" failure.
 - LittleNineTails Wi-Fi AP and AirSIM processes remained running during integration.
-- 2026-12-17: after both phones dropped HFP while still connected over BLE, the old reconnect loop saw `Connected: yes` and stopped retrying; both devices then had no BR/EDR/HFP link. Replaced that check with the HFP session markers; restarting the HFP service (LE links stayed up) reattached both phones. A transient `ModuleNotFoundError: uuid` in the HFP script was replaced with `os.urandom` so the OpenWrt Python runtime does not need the uuid module.
-- LittleNineTails Wi-Fi AP and AirSIM processes remained running during integration.
-- 2026-12-17: after both phones dropped HFP while still connected over BLE, the old reconnect loop saw `Connected: yes` and stopped retrying; both devices then had no BR/EDR/HFP link. Replaced that check with the HFP session markers; restarting the HFP service (LE links stayed up) reattached both phones. A transient `ModuleNotFoundError: uuid` in the HFP script was replaced with `os.urandom` so the OpenWrt Python runtime does not need the uuid module.
-- 2026-12-16: HFP client-role profile connected to the paired iPhone; `bluetoothctl connect` returned 0 and the HFP SLC command exchange was logged. After a forced disconnect, the auto-connect loop restored the connection within one iteration (about 30 s). The adapter reports class `0x240404`.
 
-Phone-side GATT reads, reboot persistence after the startup fix, and connect/trust/remove actions in a browser session have not been tested yet. The U30 actively initiates the HFP connection; an iPhone-initiated automatic return has not been observed. Both the iPhone and the Android phone accepted `AT+XAPL` and battery-level events during testing. Android then showed the U30 as a headset with an exact 82 % battery; iPhone-side display after the BAS v1.1 (Battery Level Status) addition still needs verification. The iPhone has no LE connection: it uses the HFP/BR-EDR link and GATT over Classic. AirSIM HFP/SCO audio routing is not implemented.
+Phone-side GATT reads beyond the Android system battery display, reboot persistence of the latest startup fixes, and connect/trust/remove actions in a browser session have not all been tested. AirSIM HFP/SCO audio routing is not implemented.
 
 ## Requirements
 
