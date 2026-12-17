@@ -140,7 +140,7 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `usr/libexec/mu300-bt-battery-gatt.py`: BlueZ D-Bus GATT Battery Service.
 - `usr/libexec/mu300-bt-battery-start`: boot-safe GATT starter (waits for controller/BlueZ/power).
 - `usr/libexec/rpcd/mu300-bt`: bounded LuCI RPC methods.
-- `www/luci-static/resources/view/mu300-bt/status.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
+- `www/luci-static/resources/view/mu300-bt/status2.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
 
 ## Known limitations
 
