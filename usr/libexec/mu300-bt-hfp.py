@@ -13,6 +13,7 @@ from dbus_fast.service import ServiceInterface, method
 PROFILE = "/org/mu300/hfp"
 UUID = "0000111e-0000-1000-8000-00805f9b34fb"
 CAPACITY = Path("/sys/class/power_supply/sc27xx-fgu/capacity")
+SESSION_DIR = Path("/run/mu300-bt-hfp")
 # Apple accessory battery reporting over HFP: AT+XAPL announces battery support
 # (feature bit 1), AT+IPHONEACCEV reports the level in ten steps (0-9).
 XAPL = "AT+XAPL=01EC-0001-0100,2\r"
@@ -37,6 +38,10 @@ class Session:
         self.xapl_sent = False
         self.xapl_ack = False
         self.last_battery = None
+        self.token = os.urandom(8).hex()
+        SESSION_DIR.mkdir(parents=True, exist_ok=True)
+        self.marker = SESSION_DIR / device.rsplit("/", 1)[-1]
+        self.marker.write_text(self.token)
         os.set_blocking(fd, False)
         threading.Thread(target=self.loop, daemon=True).start()
 
@@ -45,6 +50,13 @@ class Session:
             os.write(self.fd, text.encode("ascii"))
         except OSError as exc:
             print("HFP write failed:", exc, flush=True)
+
+    def cleanup(self):
+        try:
+            if self.marker.read_text() == self.token:
+                self.marker.unlink()
+        except OSError:
+            pass
 
     def init(self):
         # Basic HF startup: feature exchange, indicators, event reporting.
@@ -124,10 +136,12 @@ class Session:
             os.close(self.fd)
         except OSError:
             pass
+        self.cleanup()
         print("HFP session closed", self.device, flush=True)
 
     def close(self):
         self.stop = True
+        self.cleanup()
 
 
 class Profile(ServiceInterface):
@@ -155,6 +169,10 @@ class Profile(ServiceInterface):
 
 
 async def main():
+    SESSION_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in SESSION_DIR.iterdir():
+        if stale.is_file():
+            stale.unlink()
     bus = await MessageBus(bus_type=BusType.SYSTEM, negotiate_unix_fd=True).connect()
     profile = Profile()
     bus.export(PROFILE, profile)
