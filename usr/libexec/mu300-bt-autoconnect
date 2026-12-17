@@ -37,6 +37,8 @@ while [ "$n" -lt 30 ]; do
   /usr/bin/bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && break
   n=$((n+1)); sleep 1
 done
+# The pairing window turns this on temporarily when HFP pairing is requested.
+ctl pairable off
 # The battery GATT service and the AirSIM VoBLE gateway own their own
 # LEAdvertisement1 objects.  Do not start a third generic peripheral
 # advertisement here: it advertised the adapter name (MU300-U30-Air) alongside
