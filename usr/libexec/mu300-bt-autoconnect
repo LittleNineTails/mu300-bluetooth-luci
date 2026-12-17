@@ -42,6 +42,11 @@ ctl advertise peripheral
 set_device_class
 while :; do
   unblock_bt
+  # Re-read the icon class so an LuCI change applies without restarting the
+  # service. The variable is reset first so removing DEVICE_CLASS returns to
+  # the built-in default.
+  DEVICE_CLASS=0x01010c
+  . /etc/mu300/bluetooth.conf 2>/dev/null || true
   set_device_class
   ctl advertise peripheral
   "$CTL" 5 /usr/bin/btmgmt connectable on >/dev/null 2>&1 || true

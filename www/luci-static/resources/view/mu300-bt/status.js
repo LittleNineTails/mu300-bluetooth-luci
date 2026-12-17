@@ -8,6 +8,7 @@ const pairWindow = rpc.declare({ object: 'mu300-bt', method: 'pair_window', para
 const deviceAction = rpc.declare({ object: 'mu300-bt', method: 'device_action', params: ['mac', 'action'] });
 const batteryGatt = rpc.declare({ object: 'mu300-bt', method: 'battery_gatt', params: ['action'] });
 const autoConnect = rpc.declare({ object: 'mu300-bt', method: 'auto_connect', params: ['action'] });
+const deviceIcon = rpc.declare({ object: 'mu300-bt', method: 'device_icon', params: ['icon'] });
 
 return view.extend({
 	load: status,
@@ -35,6 +36,11 @@ return view.extend({
 		const auto = E('input', { type: 'checkbox' });
 		auto.checked = !!s.auto_connect_enabled;
 		const autoState = E('span', {}, s.auto_connect ? '运行中' : '已停止');
+		const icon = E('select', { class: 'cbi-input-select' }, [
+			E('option', { value: 'computer' }, '电脑'),
+			E('option', { value: 'headset' }, '耳机')
+		]);
+		icon.value = s.device_icon || 'computer';
 
 		pairable.addEventListener('change', async () => {
 			pairable.disabled = true;
@@ -59,6 +65,20 @@ return view.extend({
 				notify(e.message);
 			} finally {
 				auto.disabled = false;
+			}
+		});
+		icon.addEventListener('change', async () => {
+			const previous = s.device_icon || 'computer';
+			icon.disabled = true;
+			try {
+				await result(deviceIcon(icon.value));
+				s.device_icon = icon.value;
+				notify('设备图标已更新；手机可能需要关闭再打开蓝牙才能刷新图标。');
+			} catch (e) {
+				icon.value = previous;
+				notify(e.message);
+			} finally {
+				icon.disabled = false;
 			}
 		});
 		battery.addEventListener('change', async () => {
@@ -117,6 +137,7 @@ return view.extend({
 				row('适配器', (s.controllers || []).join('、') || '未注册'),
 				row('设备名称', s.alias || 'MU300-U30-Air'),
 				row('蓝牙状态', s.powered ? '已开启' : '未开启'),
+				row('设备图标', [icon, ' ', '仅改变系统显示的设备类别，手机可能需重新连接后刷新']),
 				row('本机电量', Number.isInteger(s.battery) ? s.battery + '%' : '不可用'),
 				row('BLE 电量服务', [battery, ' ', batteryState, ' · Battery Service 0x180F']),
 				row('BLE 广播', s.advertising ? '已开启' : '未开启'),

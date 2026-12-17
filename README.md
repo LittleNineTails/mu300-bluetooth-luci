@@ -22,7 +22,8 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 - `mu300-bt-battery` now starts a procd starter (`mu300-bt-battery-start`) that waits for `hci0` and adapter power before registering the GATT app. The old five-second wait returned before opening an instance, leaving the GATT/BLE advertisement service permanently `active with no instances` after boot (GATT status `false`, advertising `false`).
 - LuCI now has a **自动连接手机** switch and shows **BLE 广播** state; the paired-device table exposes connect/disconnect/trust/remove for multiple phones.
 - All paired phones are managed together: pair a phone once (pairing window), trust it, and it reconnects automatically when in range.
-- Configuration (`/etc/mu300/bluetooth.conf`): `NAME`, `AUTOCONNECT_INTERVAL`.
+- Configuration (`/etc/mu300/bluetooth.conf`): `NAME`, `AUTOCONNECT_INTERVAL`, `DEVICE_CLASS`.
+- Services > MU300 Bluetooth now has a **设备图标** selector (电脑 / 耳机). It writes `DEVICE_CLASS`, applies the Class of Device immediately and is re-read by the auto-connect loop; phones may need a Bluetooth reconnect to refresh the icon.
 
 ## Current status
 

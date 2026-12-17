@@ -1,6 +1,6 @@
 #!/bin/sh
 case "$1:$2" in
-list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""}}' ;;
+list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""},"device_icon":{"icon":""}}' ;;
 call:status)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl "$@" 2>/dev/null; }
@@ -18,6 +18,15 @@ call:status)
  json_add_boolean powered "$(printf '%s' "$info" | grep -q 'Powered: yes' && echo 1 || echo 0)"
  json_add_string alias "$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Alias: //p' | head -n1)"
  json_add_boolean discoverable "$(printf '%s' "$info" | grep -q 'Discoverable: yes' && echo 1 || echo 0)"
+ class=$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Class: \([^ ]*\).*/\1/p' | head -n1)
+ class_norm=$(printf '%s' "$class" | tr 'A-F' 'a-f' | sed 's/^0x0*//')
+ case "$class_norm" in
+   240404) device_icon=headset ;;
+   1010c) device_icon=computer ;;
+   *) device_icon=computer ;;
+ esac
+ json_add_string device_class "$class"
+ json_add_string device_icon "$device_icon"
  json_add_boolean battery_gatt_enabled "$( [ -x /etc/rc.d/S64mu300-bt-battery ] && echo 1 || echo 0 )"
  json_add_boolean battery_gatt_running "$( ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0 )"
  json_add_boolean advertising "$(printf '%s' "$info" | grep -q 'Powered: yes' && ps w | grep -q '[m]u300-bt-battery-gatt.py' && echo 1 || echo 0)"
@@ -80,6 +89,28 @@ call:auto_connect)
   off) /opt/mu300/busybox-bin/timeout 8 /etc/init.d/mu300-bt-autoconnect stop && /etc/init.d/mu300-bt-autoconnect disable && echo '{"ok":true}' || echo '{"error":"could not stop auto-connect"}' ;;
   *) echo '{"error":"action must be on or off"}' ;;
  esac ;;
+call:device_icon)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var icon icon
+ case "$icon" in
+  computer) class=0x01010c ;;
+  headset) class=0x240404 ;;
+  *) echo '{"error":"icon must be computer or headset"}'; exit 0 ;;
+ esac
+ file=/etc/mu300/bluetooth.conf
+ [ -e "$file" ] || : > "$file"
+ tmp=$(mktemp)
+ awk -v cls="$class" '
+  BEGIN { found=0 }
+  /^DEVICE_CLASS=/ { if (!found) print "DEVICE_CLASS=" cls; found=1; next }
+  { print }
+  END { if (!found) print "DEVICE_CLASS=" cls }
+ ' "$file" > "$tmp" || { rm -f "$tmp"; echo '{"error":"could not update icon setting"}'; exit 0; }
+ chmod 600 "$tmp"
+ mv "$tmp" "$file"
+ /opt/mu300/busybox-bin/timeout 5 /usr/bin/hciconfig hci0 class "$class" >/dev/null 2>&1 || true
+ echo '{"ok":true}' ;;
 call:device_action)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
