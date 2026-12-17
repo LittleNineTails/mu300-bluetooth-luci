@@ -45,7 +45,7 @@ cp usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/luci/menu.d/
 cp usr/share/rpcd/acl.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/
 cp www/luci-static/resources/view/mu300-bt/status2.js /www/luci-static/resources/view/mu300-bt/
 chmod 755 /usr/libexec/mu300-bt-battery-start /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-autoconnect /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-hfp.py /etc/init.d/mu300-bt-hfp /usr/libexec/mu300-bt-pan /etc/init.d/mu300-bt-pan /usr/libexec/mu300-bt-phy /etc/init.d/mu300-bt-phy /usr/libexec/airsim-hfp-guard /etc/init.d/airsim-hfp-guard
-chmod 644 /www/luci-static/resources/view/mu300-bt/status.js /usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
+chmod 644 /www/luci-static/resources/view/mu300-bt/status2.js /usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
 /etc/init.d/dbus enable
 /etc/init.d/bluetoothd enable
 /etc/init.d/mu300-bluetooth enable
