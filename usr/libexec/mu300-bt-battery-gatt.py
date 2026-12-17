@@ -83,7 +83,7 @@ class BatteryAdvertisement(ServiceInterface):
 
     @dbus_property(access=PropertyAccess.READ)
     def LocalName(self) -> "s":
-        return "MU300-Battery"
+        return "MU300"
 
     @method()
     def Release(self):
