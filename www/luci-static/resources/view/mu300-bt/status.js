@@ -38,6 +38,7 @@ return view.extend({
 		const autoState = E('span', {}, s.auto_connect ? '运行中' : '已停止');
 		const icon = E('select', { class: 'cbi-input-select' }, [
 			E('option', { value: 'computer' }, '电脑'),
+			E('option', { value: 'phone' }, '手机'),
 			E('option', { value: 'headset' }, '耳机')
 		]);
 		icon.value = s.device_icon || 'computer';

@@ -8,5 +8,5 @@
 # AUTOCONNECT_INTERVAL=15
 
 # Bluetooth Class of Device used for the Android/iPhone device icon.
-# 0x01010c = Computer/Laptop (current), 0x240404 = Audio/Video headset.
+# 0x01010c = Computer/Laptop (current), 0x5a020c = Phone/Smartphone, 0x240404 = Audio/Video headset.
 # DEVICE_CLASS=0x01010c

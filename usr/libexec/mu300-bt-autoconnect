@@ -10,8 +10,8 @@ ctl() { "$CTL" "${CTL_TIMEOUT:-10}" /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; 
 info() { "$CTL" 5 /usr/bin/bluetoothctl info "$1" 2>/dev/null; }
 set_device_class() {
   # Android chooses its Settings icon from the Bluetooth Class of Device.
-  # 0x01010c is Computer/Laptop (the current test value); 0x240404 is the
-  # Audio/Video Wearable Headset class. Configure DEVICE_CLASS to switch.
+  # 0x01010c = Computer/Laptop, 0x5a020c = Phone/Smartphone,
+  # 0x240404 = Audio/Video Wearable Headset. Configure DEVICE_CLASS to switch.
   [ -x /usr/bin/hciconfig ] || return 0
   "$CTL" 5 /usr/bin/hciconfig hci0 class "$DEVICE_CLASS" >/dev/null 2>&1 || true
 }

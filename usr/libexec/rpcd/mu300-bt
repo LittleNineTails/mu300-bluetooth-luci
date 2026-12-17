@@ -23,6 +23,7 @@ call:status)
  case "$class_norm" in
    240404) device_icon=headset ;;
    1010c) device_icon=computer ;;
+   5a020c|20c) device_icon=phone ;;
    *) device_icon=computer ;;
  esac
  json_add_string device_class "$class"
@@ -95,8 +96,9 @@ call:device_icon)
  json_load "$request"; json_get_var icon icon
  case "$icon" in
   computer) class=0x01010c ;;
+  phone) class=0x5a020c ;;
   headset) class=0x240404 ;;
-  *) echo '{"error":"icon must be computer or headset"}'; exit 0 ;;
+  *) echo '{"error":"icon must be computer, phone or headset"}'; exit 0 ;;
  esac
  file=/etc/mu300/bluetooth.conf
  [ -e "$file" ] || : > "$file"
