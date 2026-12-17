@@ -10,6 +10,25 @@ for service in airsim-hfp-guard mu300-bt-pan mu300-bt-phy mu300-bt-hfp mu300-bt-
 	fi
 done
 
+state=/etc/mu300/bt-pan-bridge-mac.state
+if [ -r "$state" ] && [ "$(uci -q get network.@device[0].name 2>/dev/null)" = br-lan ]; then
+	applied=$(sed -n 's/^applied=//p' "$state")
+	old_live=$(sed -n 's/^original_runtime=//p' "$state")
+	old_configured=$(sed -n 's/^original_configured=//p' "$state")
+	if [ -n "$applied" ] && [ "$(uci -q get network.@device[0].macaddr 2>/dev/null)" = "$applied" ]; then
+		if [ "$old_configured" = none ]; then
+			uci -q delete network.@device[0].macaddr
+		else
+			uci set network.@device[0].macaddr="$old_configured"
+		fi
+		uci commit network
+		[ -z "$old_live" ] || ip link set dev br-lan address "$old_live"
+		rm -f "$state"
+	else
+		echo "Keeping modified br-lan MAC; automatic PAN MAC rollback skipped." >&2
+	fi
+fi
+
 rm -f /usr/libexec/rpcd/mu300-bt
 rm -f /usr/libexec/mu300-bt-battery-gatt.py
 rm -f /usr/libexec/mu300-bt-battery-start

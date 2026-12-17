@@ -74,6 +74,25 @@ chmod 644 /www/luci-static/resources/view/mu300-bt/status6.js /usr/share/luci/me
 /etc/init.d/mu300-bt-hfp restart
 /etc/init.d/mu300-bt-pan enable
 /etc/init.d/mu300-bt-pan restart
+# Some Android PAN clients send IPv4 only to the Bluetooth peer MAC. The
+# default br-lan MAC comes from usb0 and differs from hci0, so DHCP succeeds
+# but unicast IP never reaches bnep. Keep an existing custom bridge MAC intact.
+if [ "$(uci -q get network.@device[0].name 2>/dev/null)" = br-lan ]; then
+  bt_mac=$(bluetoothctl show 2>/dev/null | sed -n 's/^Controller \([0-9A-Fa-f:]\{17\}\).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')
+  bridge_mac=$(uci -q get network.@device[0].macaddr 2>/dev/null || true)
+  state=/etc/mu300/bt-pan-bridge-mac.state
+  if [ -n "$bt_mac" ] && [ -z "$bridge_mac" ] && [ ! -e "$state" ]; then
+    old_live=$(cat /sys/class/net/br-lan/address)
+    printf 'original_configured=none\noriginal_runtime=%s\napplied=%s\n' "$old_live" "$bt_mac" > "$state"
+    chmod 600 "$state"
+    uci set network.@device[0].macaddr="$bt_mac"
+    uci commit network
+    ip link set dev br-lan address "$bt_mac"
+    echo "Aligned br-lan MAC with Bluetooth PAN ($bt_mac)."
+  elif [ -n "$bridge_mac" ] && [ "$bridge_mac" != "$bt_mac" ]; then
+    echo "Keeping custom br-lan MAC $bridge_mac; Android PAN may need it aligned with $bt_mac." >&2
+  fi
+fi
 /etc/init.d/mu300-bt-phy enable
 /etc/init.d/mu300-bt-phy restart
 /etc/init.d/airsim-hfp-guard enable
