@@ -15,19 +15,16 @@ var panAction = rpc.declare({ object: 'mu300-bt', method: 'pan', params: ['actio
 var powerAction = rpc.declare({ object: 'mu300-bt', method: 'power', params: ['action'] });
 
 var CSS = `
-.mbth-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.mbth-icon{width:66px;height:66px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--brand,var(--primary,#2f7bf6)),#7c3aed);box-shadow:0 8px 22px color-mix(in oklab,var(--brand,var(--primary,#2f7bf6)) 30%,transparent)}
-.mbth-icon svg{width:36px;height:36px}
-.mbth-name{font-size:34px;font-weight:750;line-height:1.05;letter-spacing:.01em}
+.mbth-hero{display:flex;align-items:center;gap:13px;margin-bottom:10px}
+.mbth-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--brand,var(--primary,#2f7bf6));background:var(--brand-subtle,var(--surface-sunken,rgba(127,127,127,.08)));flex:0 0 auto}
+.mbth-icon svg{width:24px;height:24px}
+.mbth-name{font-size:1.35rem;font-weight:700;line-height:1.15}
 .mbth-state{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-muted,var(--text-light,#777));margin-top:5px}
 .mbth-dot{width:8px;height:8px;border-radius:50%;background:var(--text-subtle,#aaa);flex:0 0 auto}
 .mbth-dot.on{background:var(--success,#2FBF71);box-shadow:0 0 0 3px color-mix(in oklab,var(--success,#2FBF71) 18%,transparent)}
-.mbth-power{display:flex;align-items:center;gap:12px;margin-left:auto;padding:9px 12px;border-radius:12px;background:var(--surface-sunken,rgba(127,127,127,.06));border:1px solid var(--hairline,var(--border,#343944))}
+.mbth-power{display:flex;align-items:center;gap:12px;margin-left:auto}
 .mbth-power-label{display:block;font-size:.82rem;font-weight:700}.mbth-power-hint{display:block;font-size:.68rem;color:var(--text-muted,var(--text-light,#777));margin-top:2px}
 .mud-kpis.mbth-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-.mbth-kpis .mud-kpi{min-height:82px;padding:14px 15px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--surface-sunken,rgba(127,127,127,.06));border:1px solid var(--hairline,var(--border,#303645))}
-.mbth-kpis .mud-kpi b{font-size:1.5rem;line-height:1.15;font-weight:750;font-variant-numeric:tabular-nums}.mbth-kpis .mud-kpi span{font-size:.72rem;color:var(--text-muted,var(--text-light,#999))}
-.mbth-kpis .mud-kpi:nth-child(1) b{color:var(--brand,var(--primary,#009f99))}.mbth-kpis .mud-kpi:nth-child(2) b{color:#0ea5e9}.mbth-kpis .mud-kpi:nth-child(3) b{color:#a78bfa}
 @media(max-width:700px){.mud-kpis.mbth-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mbth-net-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .mbth-net-title{font-size:1.05rem;font-weight:650}
@@ -45,8 +42,8 @@ var CSS = `
 .mbth-rate-label{display:block;font-size:.68rem;color:var(--text-muted,var(--text-light,#777));margin-top:2px}
 .mbth-net-stats{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center;font-size:.72rem;color:var(--text-muted,var(--text-light,#777));justify-content:end}
 .mbth-net-stats b{text-align:right;color:var(--text,#222);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mbth-charts{margin-top:11px}.mbth-charts .mud-chart{padding:5px 8px}.mbth-charts .mud-chart .c{height:56px}
-.mbth-net-foot{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap;font-size:.72rem;color:var(--text-muted,var(--text-light,#777));margin-top:8px}
+.mbth-chart{height:172px;margin-top:7px}.mbth-chart svg{display:block;width:100%;height:100%}
+.mbth-chart-empty{display:flex;align-items:center;justify-content:center;height:100%;font-size:.78rem;color:var(--text-muted,var(--text-light,#777))}
 .mbth-switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 @media(max-width:700px){.mbth-switches{grid-template-columns:1fr}}
 .mbth-toggle{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-sunken,rgba(127,127,127,.06));border:1px solid color-mix(in oklab,var(--hairline,var(--border,#ddd)) 65%,transparent);cursor:pointer}
@@ -85,7 +82,7 @@ var CSS = `
 .mbth-empty{padding:16px;text-align:center;color:var(--text-muted,var(--text-light,#777));font-size:.82rem}
 .mbth-more summary{cursor:pointer;color:var(--text-muted,var(--text-light,#777));font-weight:600;font-size:.8rem}
 .mbth-more .mud-rows{margin-top:7px}
-@media(max-width:700px){.mbth-net-rates{grid-template-columns:1fr 1fr}.mbth-net-stats{grid-column:1/-1;justify-content:start;margin-top:4px}.mbth-power{margin-left:0}.mbth-charts{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.mbth-net-rates{grid-template-columns:1fr 1fr}.mbth-net-stats{grid-column:1/-1;justify-content:start;margin-top:4px}.mbth-power{margin-left:0}}
 `;
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
@@ -142,7 +139,7 @@ return view.extend({
 			var next = !isTrue(current.power_enabled);
 			run(heroPower, function() { return powerAction(next ? 'on' : 'off'); });
 		});
-		var hero = E('div', { class: 'mud-card mbth-hero' }, [
+		var hero = E('div', { class: 'mud-card mud-hero mbth-hero' }, [
 			heroIcon,
 			E('div', {}, [
 				heroName,
@@ -162,20 +159,11 @@ return view.extend({
 			E('div', { class: 'mud-kpi' }, [kpiAirsim, E('span', {}, 'AirSIM VoBLE')])
 		]);
 
-		var netDown = E('b', {}, '--');
-		var netUp = E('b', {}, '--');
+		var netDown = E('b', { class: 'mbth-rate-value' }, '--');
+		var netUp = E('b', { class: 'mbth-rate-value' }, '--');
 		var netBnep = E('b', {}, '--');
 		var netTotal = E('b', {}, '--');
-		var downChart = E('div', { class: 'c', id: 'mbth-spark-dl' });
-		var upChart = E('div', { class: 'c', id: 'mbth-spark-ul' });
-		var netChart = E('div', { class: 'mud-charts mbth-charts' }, [
-			E('div', { class: 'mud-chart', style: 'color:var(--brand,var(--primary,#009f99))' }, [
-				E('div', { class: 't' }, [netDown, E('span', {}, '下载速率')]), downChart
-			]),
-			E('div', { class: 'mud-chart', style: 'color:var(--success,#2FBF71)' }, [
-				E('div', { class: 't' }, [netUp, E('span', {}, '上传速率')]), upChart
-			])
-		]);
+		var netChart = E('div', { class: 'mbth-chart' });
 		var netCard = E('div', { class: 'mud-card' }, [
 			E('div', { class: 'mbth-net-head' }, [
 				E('div', {}, [E('b', { class: 'mbth-net-title' }, '实时吞吐'), E('span', { class: 'mbth-net-sub' }, 'PAN · br-lan')]),
@@ -184,8 +172,12 @@ return view.extend({
 					E('span', {}, [E('i', { class: 'mbth-legend-dot up' }), '上传'])
 				])
 			]),
-			netChart,
-			E('div', { class: 'mbth-net-foot' }, [E('span', {}, ['BNEP 客户端 ', netBnep]), E('span', {}, ['累计流量 ', netTotal])])
+			E('div', { class: 'mbth-net-rates' }, [
+				E('div', { class: 'mbth-rate' }, [E('span', { class: 'mbth-arrow down' }, '↓'), E('div', {}, [netDown, E('span', { class: 'mbth-rate-label' }, '下载')])]),
+				E('div', { class: 'mbth-rate' }, [E('span', { class: 'mbth-arrow up' }, '↑'), E('div', {}, [netUp, E('span', { class: 'mbth-rate-label' }, '上传')])]),
+				E('div', { class: 'mbth-net-stats' }, [E('span', {}, 'BNEP 客户端'), netBnep, E('span', {}, '累计流量'), netTotal])
+			]),
+			netChart
 		]);
 
 		var switches = {};
@@ -363,13 +355,66 @@ return view.extend({
 		}
 
 		function drawNetwork() {
-			var recent = netHistory.slice(-120);
-			if (recent.length < 2) return;
-			var down = recent.map(function(p) { return p.down; });
-			var up = recent.map(function(p) { return p.up; });
-			var peak = Math.max(1024, Math.max.apply(null, down), Math.max.apply(null, up));
-			M.spark(downChart, down, 0, peak, 120);
-			M.spark(upChart, up, 0, peak, 120);
+			while (netChart.firstChild) netChart.removeChild(netChart.firstChild);
+			if (netHistory.length < 2) {
+				netChart.appendChild(E('div', { class: 'mbth-chart-empty' }, '正在采样蓝牙网络速度…'));
+				return;
+			}
+			var now = Date.now() / 1000, start = now - 120;
+			var samples = netHistory.filter(function(p) { return p.t >= start; });
+			if (samples.length < 2) samples = netHistory.slice(-2);
+			var W = Math.max(300, Math.floor(netChart.clientWidth || 600)), H = 172;
+			var left = 52, right = W - 10, top = 12, bottom = H - 30, peak = 1024;
+			samples.forEach(function(p) { peak = Math.max(peak, p.down, p.up); });
+			var ns = 'http://www.w3.org/2000/svg';
+			var svg = document.createElementNS(ns, 'svg');
+			svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+			svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+			function add(tag, attrs, parent) {
+				var el = document.createElementNS(ns, tag);
+				Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+				(parent || svg).appendChild(el);
+				return el;
+			}
+			function label(x, y, value, anchor) {
+				var el = add('text', { x: x, y: y, 'text-anchor': anchor || 'start', 'font-size': 11,
+					fill: 'var(--text-muted,var(--text-light,#777))' });
+				el.textContent = value;
+			}
+			[top, (top + bottom) / 2, bottom].forEach(function(y) {
+				add('line', { x1: left, x2: right, y1: y, y2: y,
+					stroke: 'var(--hairline,var(--border,#888))', 'stroke-width': 1 });
+			});
+			label(3, top + 4, fmtRate(peak));
+			label(3, (top + bottom) / 2 + 4, fmtRate(peak / 2));
+			label(3, bottom + 4, '0');
+			label(left, bottom + 18, '2 分钟前');
+			label(right, bottom + 18, '现在', 'end');
+			var defs = add('defs', {});
+			function series(key, color, id) {
+				var gradient = add('linearGradient', { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+				add('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': '.32' }, gradient);
+				add('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }, gradient);
+				var pts = samples.map(function(p) {
+					return [left + Math.max(0, Math.min(1, (p.t - start) / 120)) * (right - left),
+						bottom - Math.max(0, Math.min(1, p[key] / peak)) * (bottom - top)];
+				});
+				function clamp(y) { return Math.max(top, Math.min(bottom, y)); }
+				var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+				for (var i = 0; i < pts.length - 1; i++) {
+					var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+					d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ',' + clamp(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) +
+						' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ',' + clamp(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) +
+						' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+				}
+				var last = pts[pts.length - 1];
+				add('path', { d: d + 'L' + last[0].toFixed(1) + ',' + bottom + 'L' + pts[0][0].toFixed(1) + ',' + bottom + 'Z', fill: 'url(#' + id + ')' });
+				add('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 1.6,
+					'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' });
+			}
+			series('down', 'var(--brand,var(--primary,#2f7bf6))', 'mbth-net-down');
+			series('up', 'var(--success,#2FBF71)', 'mbth-net-up');
+			netChart.appendChild(svg);
 		}
 
 		function renderDevices(x) {
