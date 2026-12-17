@@ -176,12 +176,16 @@ call:pan)
  esac ;;
 call:device_action)
  . /usr/share/libubox/jshn.sh
- ctl() { /opt/mu300/busybox-bin/timeout 3 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
+ ctl() { /opt/mu300/busybox-bin/timeout 10 /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
  request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
  json_load "$request"; json_get_var mac mac; json_get_var action action
  printf '%s\n' "$mac" | grep -Eq '^[[:xdigit:]][[:xdigit:]](:[[:xdigit:]][[:xdigit:]]:){4}[[:xdigit:]][[:xdigit:]]$' || { echo '{"error":"invalid address"}'; exit 0; }
  case "$action" in
-  trust|untrust|connect|disconnect|remove) ctl "$action" "$mac" && echo '{"ok":true}' || echo '{"error":"bluetooth operation failed"}' ;;
+  trust|untrust|connect|disconnect) ctl "$action" "$mac" && echo '{"ok":true}' || echo '{"error":"bluetooth operation failed"}' ;;
+  remove)
+   ctl disconnect "$mac" >/dev/null 2>&1 || true
+   /opt/mu300/busybox-bin/timeout 15 /usr/bin/bluetoothctl remove "$mac" >/dev/null 2>&1 && echo '{"ok":true}' || echo '{"error":"bluetooth remove failed (device may be busy)"}'
+   ;;
   *) echo '{"error":"invalid action"}' ;;
  esac ;;
 *) exit 1 ;;

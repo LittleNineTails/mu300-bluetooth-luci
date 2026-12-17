@@ -24,6 +24,7 @@ rm -f /usr/share/luci/menu.d/luci-app-mu300-bt.json
 rm -f /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
 rm -f /www/luci-static/resources/view/mu300-bt/status.js
 rm -f /www/luci-static/resources/view/mu300-bt/status2.js
+rm -f /www/luci-static/resources/view/mu300-bt/status3.js
 if [ -e /etc/init.d/bluetoothd.before-mu300-bt-luci ]; then
 	mv /etc/init.d/bluetoothd.before-mu300-bt-luci /etc/init.d/bluetoothd
 	/etc/init.d/bluetoothd restart || true

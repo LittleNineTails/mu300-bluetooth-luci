@@ -210,9 +210,11 @@ return view.extend({
 			});
 		}
 
-		function run(button, promiseFactory) {
+		function run(button, promiseFactory, successMessage) {
 			button.disabled = true;
-			Promise.resolve().then(promiseFactory).then(function() {
+			Promise.resolve().then(promiseFactory).then(function(response) {
+				if (!response || !response.ok) throw new Error((response && response.error) || '操作失败');
+				if (successMessage) notify(successMessage);
 				return refresh();
 			}).catch(function(error) {
 				notify((error && error.message) || '操作失败');
@@ -410,7 +412,7 @@ return view.extend({
 			var b = E('button', { type: 'button', class: 'mud-btn mbth-sm' + (danger ? ' warn' : '') }, text);
 			b.addEventListener('click', function() {
 				if (action === 'remove' && !window.confirm('移除设备 ' + (d.name || d.mac) + '？')) return;
-				run(b, function() { return deviceAction(d.mac, action); });
+				run(b, function() { return deviceAction(d.mac, action); }, action === 'remove' ? '设备已移除' : null);
 			});
 			return b;
 		}
