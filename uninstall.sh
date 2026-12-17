@@ -2,7 +2,7 @@
 set -eu
 test "$(id -u)" = 0
 
-for service in airsim-hfp-guard mu300-bt-pan mu300-bt-phy mu300-bt-hfp mu300-bt-autoconnect mu300-bt-battery mu300-bt-agent mu300-bluetooth; do
+for service in airsim-hfp-guard mu300-bt-pan mu300-bt-phy mu300-bt-hfp mu300-bt-autoauth mu300-bt-autoconnect mu300-bt-battery mu300-bt-agent mu300-bluetooth; do
 	if [ -x "/etc/init.d/$service" ]; then
 		"/etc/init.d/$service" stop || true
 		"/etc/init.d/$service" disable || true
@@ -15,6 +15,7 @@ rm -f /usr/libexec/mu300-bt-battery-gatt.py
 rm -f /usr/libexec/mu300-bt-battery-start
 rm -f /usr/libexec/mu300-bt-autoconnect
 rm -f /usr/libexec/mu300-bt-hfp.py
+rm -f /usr/libexec/mu300-bt-autoauth.py
 rm -f /usr/libexec/mu300-bt-pan
 rm -f /usr/libexec/mu300-bt-phy
 rm -f /usr/libexec/airsim-hfp-guard

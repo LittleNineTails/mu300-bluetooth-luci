@@ -24,6 +24,17 @@ headset, where AirSIM PCM audio is not bridged. Ordinary phone HFP calls remain
 on the HFP profile. The LuCI HFP control enables/disables the HFP profile and
 this guard together.
 
+## Auto-authorization agent
+
+`mu300-bt-autoauth` / `mu300-bt-autoauth.py` registers a BlueZ Agent1 with
+`NoInputNoOutput` and makes it the default agent. It answers
+`RequestAuthorization`/`AuthorizeService`, which the stock
+`bluetoothctl --agent NoInputNoOutput` session does not; without this, Android
+PAN connection authorization can hit a 30-second agent timeout even when the
+device is trusted. The service also accepts the pairing confirmation inside the
+existing time-limited pairing window. It leaves the old bluetoothctl agent
+registered as a fallback.
+
 ## Android Bluetooth PAN (internet fallback)
 
 The U30 can act as a Bluetooth NAP. `mu300-bt-pan` registers BlueZ's
@@ -136,6 +147,7 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `usr/libexec/mu300-bt-start`: MU300 H4 controller setup.
 - `usr/libexec/mu300-bt-hfp.py`: Hands-Free client profile.
 - `usr/libexec/mu300-bt-autoconnect`: configurable device class, BLE advertising and paired-phone reconnect loop.
+- `usr/libexec/mu300-bt-autoauth.py`: BlueZ Agent1 that auto-authorizes PAN services.
 - `usr/libexec/airsim-hfp-guard`: pauses HFP while an AirSIM call is active.
 - `usr/libexec/mu300-bt-pan`: BlueZ NAP/BNEP helper for Android internet fallback.
 - `usr/libexec/mu300-bt-phy`: requests 2M PHY and 251-byte data length for new LE links.
