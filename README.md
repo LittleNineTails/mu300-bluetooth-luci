@@ -76,6 +76,11 @@ missing while `rpcd` was running, so the installer and service mode now ensure
 
 Validated on one U30 Air running MU300 LuCI v2026.12.08.1 and Linux 6.18.67:
 
+- 2026-12-17: the service page RPC object was missing because
+  `/usr/libexec/rpcd/mu300-bt` was not executable; the backend is restored and
+  the page is rebuilt on the battery-style layout. HFP guard, Android Bluetooth
+  PAN, and the BlueZ battery-plugin adaptation are in place; an Android PAN
+  end-to-end connect still needs the re-pair/stale-SDP test.
 - Marlin3/SC2355 controller attached through `/dev/ttyBT0` using the installed MU300 firmware initializer.
 - BlueZ 5.83 sees `hci0`; local phone pairings survive LuCI/RPC updates.
 - HFP client-role reconnects both an iPhone and an Android phone; both keep HFP/BR-EDR and BLE links. After both HFP sessions were dropped while the BLE links stayed up, the marker-based reconnect restored both.
@@ -92,7 +97,7 @@ Phone-side GATT reads beyond the Android system battery display, reboot persiste
 
 - MU300 / U30 Air with BlueZ 5.x and the MU300 Bluetooth firmware initializer and firmware files already installed.
 - `apk add python3-dbus-fast` for the BLE GATT server.
-- `libdbus-1` and its Python ctypes use for the Bluetooth NAP helper.
+- `libdbus-1` (used through Python ctypes) for the Bluetooth NAP helper.
 - `luci-app-mu300` (`mu300.common`) for the battery-style LuCI page.
 - Root access to install service files.
 
