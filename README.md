@@ -24,6 +24,15 @@ headset, where AirSIM PCM audio is not bridged. Ordinary phone HFP calls remain
 on the HFP profile. The LuCI HFP control enables/disables the HFP profile and
 this guard together.
 
+## DHCP for Bluetooth PAN clients
+
+The installer makes sure the LAN DHCP server explicitly advertises the U30 as
+gateway (option 3) and DNS server (option 6). Dnsmasq normally derives these
+from its own address, but an explicit option removes the ambiguity for Android
+PAN clients that switch their default network to the Bluetooth connection. On
+the test U30 `/etc/config/dhcp` now has `dhcp_option` values
+`3,192.168.78.1` and `6,192.168.78.1`.
+
 ## Auto-authorization agent
 
 `mu300-bt-autoauth` / `mu300-bt-autoauth.py` registers a BlueZ Agent1 with

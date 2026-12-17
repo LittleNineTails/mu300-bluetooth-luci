@@ -18,6 +18,17 @@ if [ -e /etc/init.d/bluetoothd ] && ! grep -q -- '-P battery' /etc/init.d/blueto
   sed -i '/procd_set_param command/ s/"$PROG" -n/"$PROG" -n -P battery/' /etc/init.d/bluetoothd
   /etc/init.d/bluetoothd restart
 fi
+
+# Make sure a Bluetooth PAN client is given an explicit gateway and DNS server.
+lan_ip=$(uci -q get network.lan.ipaddr 2>/dev/null | cut -d/ -f1)
+if [ -n "$lan_ip" ] && uci -q get dhcp.lan >/dev/null 2>&1; then
+  uci -q del_list dhcp.lan.dhcp_option="3,$lan_ip" 2>/dev/null || true
+  uci -q del_list dhcp.lan.dhcp_option="6,$lan_ip" 2>/dev/null || true
+  uci add_list dhcp.lan.dhcp_option="3,$lan_ip"
+  uci add_list dhcp.lan.dhcp_option="6,$lan_ip"
+  uci commit dhcp
+  /etc/init.d/dnsmasq restart
+fi
 python3 -c 'import dbus_fast' 2>/dev/null || { echo "Install dependency with: apk add python3-dbus-fast" >&2; exit 1; }
 python3 -c 'import ctypes; ctypes.CDLL("libdbus-1.so.3")' 2>/dev/null || { echo "Missing libdbus-1 (used by the Bluetooth PAN NAP helper)" >&2; exit 1; }
 test -s /www/luci-static/resources/mu300/common.js || { echo "Missing luci-app-mu300 (mu300.common is required by the Bluetooth page)" >&2; exit 1; }
