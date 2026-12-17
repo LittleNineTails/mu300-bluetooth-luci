@@ -28,6 +28,7 @@ rm -f /www/luci-static/resources/view/mu300-bt/status2.js
 rm -f /www/luci-static/resources/view/mu300-bt/status3.js
 rm -f /www/luci-static/resources/view/mu300-bt/status4.js
 rm -f /www/luci-static/resources/view/mu300-bt/status5.js
+rm -f /www/luci-static/resources/view/mu300-bt/status6.js
 if [ -e /etc/init.d/bluetoothd.before-mu300-bt-luci ]; then
 	mv /etc/init.d/bluetoothd.before-mu300-bt-luci /etc/init.d/bluetoothd
 	/etc/init.d/bluetoothd restart || true

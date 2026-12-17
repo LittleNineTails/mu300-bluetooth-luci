@@ -162,7 +162,7 @@ return view.extend({
 		var kpiConn = E('b', {}, '--'), kpiBnep = E('b', {}, '--'), kpiHfp = E('b', {}, '--'), kpiAirsim = E('b', {}, '--');
 		var kpis = E('div', { class: 'mud-kpis mbth-kpis' }, [
 			E('div', { class: 'mud-kpi' }, [kpiConn, E('span', {}, '连接 / 配对')]),
-			E('div', { class: 'mud-kpi' }, [kpiBnep, E('span', {}, '蓝牙网络客户端')]),
+			E('div', { class: 'mud-kpi' }, [kpiBnep, E('span', {}, '共享客户端')]),
 			E('div', { class: 'mud-kpi' }, [kpiHfp, E('span', {}, 'HFP 会话')]),
 			E('div', { class: 'mud-kpi' }, [kpiAirsim, E('span', {}, 'AirSIM VoBLE')])
 		]);
@@ -174,7 +174,7 @@ return view.extend({
 		var netChart = E('div', { class: 'mbth-chart' });
 		var netCard = E('div', { class: 'mud-card' }, [
 			E('div', { class: 'mbth-net-head' }, [
-				E('div', {}, [E('b', { class: 'mbth-net-title' }, '蓝牙网络'), E('span', { class: 'mbth-net-sub' }, 'PAN · br-lan')]),
+				E('div', {}, [E('b', { class: 'mbth-net-title' }, '实时吞吐'), E('span', { class: 'mbth-net-sub' }, 'PAN · br-lan')]),
 				E('div', { class: 'mbth-legend' }, [
 					E('span', {}, [E('i', { class: 'mbth-legend-dot down' }), '下载']),
 					E('span', {}, [E('i', { class: 'mbth-legend-dot up' }), '上传'])
@@ -272,7 +272,7 @@ return view.extend({
 		var hfpRow = makeSwitch('hfp', 'HFP 主动连接', 'U30 作为手机耳机；AirSIM 通话时自动暂停', function() {
 			return hfpAction(isTrue(current.hfp_enabled) ? 'off' : 'on');
 		});
-		var panRow = makeSwitch('pan', '蓝牙网络（安卓）', '通过 br-lan 的 DHCP/NAT 提供蓝牙上网', function() {
+		var panRow = makeSwitch('pan', '蓝牙共享（U30→手机）', '通过 br-lan 的 DHCP/NAT 把 U30 网络分给手机', function() {
 			return panAction(isTrue(current.pan_enabled) ? 'off' : 'on');
 		});
 		var batteryRow = makeSwitch('battery', 'BLE 电量服务', '通过 Battery Service 广播 U30 电量', function() {
@@ -296,7 +296,8 @@ return view.extend({
 				E('span', { class: 'mbth-icon-label' }, '设备图标'),
 				E('div', { class: 'mbth-seg' }, [iconButtons.computer, iconButtons.phone, iconButtons.headset])
 			]),
-			E('div', { class: 'mud-note' }, 'HFP 主动连接让 U30 作为手机耳机；AirSIM 通话 active 时保护服务会暂停 HFP，避免抢占音频。蓝牙网络复用 br-lan 的 DHCP/NAT。'),
+			E('div', { class: 'mud-note' }, 'HFP 主动连接让 U30 作为手机耳机；AirSIM 通话 active 时保护服务会暂停 HFP，避免抢占音频。蓝牙共享复用 br-lan 的 DHCP/NAT。'),
+			E('div', { class: 'mud-note' }, '手机端只打开 MU300 设备详情里的“互联网访问”；不要同时打开手机自己的“蓝牙网络共享”——那是相反方向，两个 PAN 角色互斥，会让蓝牙网络断开。'),
 			E('div', { class: 'mud-note' }, '设备图标只改变系统显示的类别；手机可能需要重新连接蓝牙才能刷新图标。')
 		]);
 
@@ -339,7 +340,7 @@ return view.extend({
 					row('BlueZ 电池插件', moreBlueBattery),
 					row('HFP 主动连接', moreHfp),
 					row('HFP 通话保护', moreGuard),
-					row('蓝牙网络', morePan),
+					row('蓝牙共享', morePan),
 					row('AirSIM VoBLE', moreAirsim),
 					row('AirSIM 身份', moreIdentity),
 					row('BLE 电量广播', moreBleBattery),
@@ -562,7 +563,7 @@ return view.extend({
 		return E('div', { class: 'mud' }, [
 			E('style', {}, CSS),
 			E('div', { class: 'mud-sec' }, [E('h3', {}, '蓝牙'), hero, kpis]),
-			E('div', { class: 'mud-sec' }, [E('h3', {}, '蓝牙网络'), netCard]),
+			E('div', { class: 'mud-sec' }, [E('h3', {}, '蓝牙共享'), netCard]),
 			E('div', { class: 'mud-sec' }, [E('h3', {}, '控制'), controlsCard]),
 			E('div', { class: 'mud-sec' }, [E('h3', {}, '配对与设备'), pairBar, devices]),
 			E('div', { class: 'mud-sec' }, [E('h3', {}, '更多'), more])

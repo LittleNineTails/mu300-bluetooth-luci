@@ -163,7 +163,31 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `usr/libexec/mu300-bt-battery-gatt.py`: BlueZ D-Bus GATT Battery Service.
 - `usr/libexec/mu300-bt-battery-start`: boot-safe GATT starter (waits for controller/BlueZ/power).
 - `usr/libexec/rpcd/mu300-bt`: bounded LuCI RPC methods.
-- `www/luci-static/resources/view/mu300-bt/status5.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
+- `www/luci-static/resources/view/mu300-bt/status6.js`: battery-style LuCI page (`mu300.common` cards/KPIs/controls).
+
+## Reference Android project
+
+The Android/UFI-TOOLS project [linote99/ufi-bt-tether](https://github.com/linote99/ufi-bt-tether)
+solves the same two PAN directions on the stock Android U30. It cannot be copied
+into this OpenWrt/BlueZ build: its code uses the Android framework
+`IBluetoothPan`/`ITetheringConnector`, Android's user-space BNEP and a Magisk
+priv-app for `BLUETOOTH_PRIVILEGED`. This plugin uses the kernel's
+`CONFIG_BT_BNEP` path and BlueZ instead.
+
+Concepts that were ported here:
+
+- Android role mutual exclusion: U30 sharing and a phone's own Bluetooth sharing
+  are opposite PAN roles; the UI now warns not to enable both. (The Android
+  project's phone→U30 borrow direction is PANU and would need a separate BlueZ
+  PANU + DHCP/route/NAT implementation; it is not part of this sharing-only
+  page.)
+- The phone must first be paired; the explicit pairing window refreshes cached
+  SDP records.
+- Explicit LAN DHCP gateway/DNS and auto-authorization for service requests.
+
+The Android project's Bluetooth power switch and boot checkbox are equivalent to
+this plugin's always-on service units and enabled PAN service; the U30 does not
+need a Magisk module.
 
 ## Known limitations
 
