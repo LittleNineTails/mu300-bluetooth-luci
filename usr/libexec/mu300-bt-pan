@@ -2,6 +2,9 @@
 """Keep a BlueZ NAP server registered on the LAN bridge for Android PAN."""
 
 import ctypes
+import glob
+import os
+import subprocess
 import time
 
 BLUEZ = b"org.bluez"
@@ -91,6 +94,26 @@ def register(conn):
     return result
 
 
+def keep_pan_bridge():
+    """netifd can recreate br-lan without re-enslaving an existing bnep link."""
+    for path in glob.glob("/sys/class/net/bnep[0-9]*"):
+        name = os.path.basename(path)
+        try:
+            master = os.path.basename(os.readlink(path + "/master"))
+        except OSError:
+            master = ""
+        if master == BRIDGE.decode() or master:
+            continue
+        result = subprocess.run(
+            ["ip", "link", "set", "dev", name, "master", BRIDGE.decode()],
+            capture_output=True, text=True, check=False,
+        )
+        if result.returncode == 0:
+            print("Restored %s to %s after bridge reload" % (name, BRIDGE.decode()), flush=True)
+        else:
+            print("Could not restore %s to bridge: %s" % (name, result.stderr.strip()), flush=True)
+
+
 conn = None
 last_status = None
 while True:
@@ -113,4 +136,5 @@ while True:
     if status != last_status:
         print("Bluetooth NAP %s on %s" % (detail, BRIDGE.decode()), flush=True)
     last_status = status
-    time.sleep(30)
+    keep_pan_bridge()
+    time.sleep(5)

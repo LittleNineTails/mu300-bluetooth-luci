@@ -52,7 +52,9 @@ sent no IPv4 frames in this state. Aligning `br-lan` with the controller MAC
 restored access to `http://192.168.78.1/` and the Internet. The installer now
 applies this only when no custom bridge MAC is configured, records the previous
 runtime MAC in `/etc/mu300/bt-pan-bridge-mac.state`, and uninstall restores it
-only if the user has not changed the bridge MAC since installation.
+only if the user has not changed the bridge MAC since installation. A network
+reload can detach an already-connected `bnep` link from a newly created
+`br-lan`; the PAN helper reattaches such links within 5 seconds.
 
 The U30 can act as a Bluetooth NAP. `mu300-bt-pan` registers BlueZ's
 `org.bluez.NetworkServer1` NAP on `hci0` through the system D-Bus and keeps the
