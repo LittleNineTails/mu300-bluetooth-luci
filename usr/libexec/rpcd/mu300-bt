@@ -62,9 +62,10 @@ call:status)
  json_add_int pan_tx_bytes "$pan_tx"
  json_add_string pan_bridge "br-lan"
  json_add_boolean airsim_enabled "$([ -n "$(ls /etc/rc.d/S*airsim-voble 2>/dev/null)" ] && echo 1 || echo 0)"
- json_add_boolean airsim_running "$(ps w | grep -q '[a]irsim-voble' && echo 1 || echo 0)"
+ _airsim_running=$(ps w | grep -q '[a]irsim-voble' && echo 1 || echo 0)
+ json_add_boolean airsim_running "$_airsim_running"
  json_add_boolean airsim_paired "$(grep -q '"paired":[[:space:]]*true' /run/airsim-voble-status.json 2>/dev/null && echo 1 || echo 0)"
- json_add_boolean airsim_ready "$(grep -q '"ready":[[:space:]]*true' /run/airsim-voble-status.json 2>/dev/null && echo 1 || echo 0)"
+ json_add_boolean airsim_ready "$([ "$_airsim_running" = 1 ] && grep -q '"ready":[[:space:]]*true' /run/airsim-voble-status.json 2>/dev/null && echo 1 || echo 0)"
  json_add_string airsim_identity "$(sed -n 's/.*"identity": *"\([^"]*\)".*/\1/p' /run/airsim-voble-status.json 2>/dev/null | head -n1)"
  tmp=$(mktemp)
  ctl devices Paired > "$tmp" || true
