@@ -45,6 +45,11 @@ call:status)
  json_add_boolean pan_enabled "$([ -n "$(ls /etc/rc.d/S*mu300-bt-pan 2>/dev/null)" ] && echo 1 || echo 0)"
  json_add_boolean pan_running "$(ps w | grep -q '[m]u300-bt-pan' && echo 1 || echo 0)"
  json_add_int pan_connections "$(ip link show 2>/dev/null | grep -c 'bnep')"
+ pan_rx=0; pan_tx=0
+ for f in /sys/class/net/bnep*/statistics/rx_bytes; do [ -r "$f" ] && pan_rx=$((pan_rx + $(cat "$f"))); done
+ for f in /sys/class/net/bnep*/statistics/tx_bytes; do [ -r "$f" ] && pan_tx=$((pan_tx + $(cat "$f"))); done
+ json_add_int pan_rx_bytes "$pan_rx"
+ json_add_int pan_tx_bytes "$pan_tx"
  json_add_string pan_bridge "br-lan"
  json_add_boolean airsim_enabled "$([ -n "$(ls /etc/rc.d/S*airsim-voble 2>/dev/null)" ] && echo 1 || echo 0)"
  json_add_boolean airsim_running "$(ps w | grep -q '[a]irsim-voble' && echo 1 || echo 0)"

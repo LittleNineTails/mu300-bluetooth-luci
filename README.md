@@ -53,13 +53,19 @@ original init script is restored by `uninstall.sh` if it is still the backup.
 ## Service page
 
 **Services > MU300 Bluetooth** uses the same card/KPI/control design as the
-battery plugin (`mu300.common`): a Bluetooth hero, live KPI cards, toggles for
-auto-connect, HFP, Android PAN, BLE battery service, a 180-second pairing
-window, device-icon selection, paired-device cards, and a details panel. The
-remove action and pairing window are important when re-pairing an Android
-phone to refresh its SDP cache. The page polls status every 3 seconds; the old RPC object could be
-missing while `rpcd` was running, so the installer and service mode now ensure
-`/usr/libexec/rpcd/mu300-bt` is executable and restarts `rpcd`.
+battery plugin (`mu300.common`): a Bluetooth hero with the U30 battery gauge,
+four live KPI cards (connected/paired devices, BT-PAN clients, HFP sessions and
+AirSIM), a Bluetooth network card with live download/upload speed and a
+two-minute history chart, a Bluetooth link/device summary, a pairing window,
+device-icon selection, paired-device cards, and a details panel. The four
+switches (auto-connect, HFP, Android PAN, BLE battery service) use compact
+slider controls. The remove action and pairing window are important when
+re-pairing an Android phone to refresh its SDP cache. The page polls status
+every 2 seconds; the old RPC object could be missing while `rpcd` was running,
+so the installer and service mode now ensure `/usr/libexec/rpcd/mu300-bt` is
+executable and restarts `rpcd`. The speed chart samples
+`/sys/class/net/bnep*/statistics`; its short history is per-page-session and is
+not persisted across reloads.
 
 
 ## Auto-connect and battery
