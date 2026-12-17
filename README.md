@@ -10,7 +10,7 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 - Successful attaches log `HFP NewConnection` in `logread`; the iPhone accepted the existing pairing in testing. If the phone does not show U30 as a headset, re-pair it once to refresh its cached SDP record.
 - Each active HFP session writes a per-device marker under `/run/mu300-bt-hfp/`. The auto-connect loop uses these HFP markers, not BlueZ's generic `Connected` property: a phone can stay connected over BLE for the battery service while its HFP/BR-EDR session is down, and the old generic check mistakenly skipped reconnection in that state.
 - Reconnect attempts run every `AUTOCONNECT_INTERVAL` seconds (default 15; a full iteration can take about 30 s because each BlueZ call is bounded).
-- The adapter class is set to `0x240404` (Audio/Video, Wearable Headset) so phones recognise the device as a headset.
+- The adapter class defaults to `0x01010c` (Computer/Laptop) to show the computer icon in Android; set `DEVICE_CLASS=0x240404` in `/etc/mu300/bluetooth.conf` to restore the Audio/Video headset class. Android selects the Settings icon from this class; HFP/BR-EDR remains registered either way.
 - SCO audio routing to AirSIM is not implemented yet.
 - Apple-specific headset battery reporting is implemented in the same HFP session: after the SLC the U30 sends `AT+XAPL=01EC-0001-0100,2` (feature bit 1: battery reporting), then `AT+IPHONEACCEV=1,1,<0-9>` initially and every 30 s when the level changes. Apple's HFP battery indication displays a headset battery icon on iPhone/iPad, and Android's framework also parses this Apple vendor-specific command. The value has ten steps (the device's exact percentage remains available through the BLE Battery Service). Both the iPhone and Android phone returned `+XAPL=...` in the test.
 - SCO audio routing to AirSIM is not implemented yet.
@@ -18,7 +18,7 @@ A minimal Hands-Free profile (`usr/libexec/mu300-bt-hfp.py`, service `mu300-bt-h
 ## Auto-connect and battery
 
 - The controller is kept powered and named `MU300-U30-Air`; the BLE Battery Service advertises `MU300-Battery` so a bonded phone can reconnect when it comes back in range.
-- A new `mu300-bt-autoconnect` service (installed enabled) keeps the adapter powered, advertises the BLE peripheral, sets the headset class, trusts paired phones and actively reconnects each paired phone every `AUTOCONNECT_INTERVAL` seconds (default 15). It checks the HFP session markers, so an LE-only connection does not suppress HFP/BR-EDR reconnection. It also clears the Bluetooth rfkill soft block, which the boot-time unblock can miss.
+- A new `mu300-bt-autoconnect` service (installed enabled) keeps the adapter powered, advertises the BLE peripheral, sets the configured device class, trusts paired phones and actively reconnects each paired phone every `AUTOCONNECT_INTERVAL` seconds (default 15). It checks the HFP session markers, so an LE-only connection does not suppress HFP/BR-EDR reconnection. It also clears the Bluetooth rfkill soft block, which the boot-time unblock can miss.
 - `mu300-bt-battery` now starts a procd starter (`mu300-bt-battery-start`) that waits for `hci0` and adapter power before registering the GATT app. The old five-second wait returned before opening an instance, leaving the GATT/BLE advertisement service permanently `active with no instances` after boot (GATT status `false`, advertising `false`).
 - LuCI now has a **自动连接手机** switch and shows **BLE 广播** state; the paired-device table exposes connect/disconnect/trust/remove for multiple phones.
 - All paired phones are managed together: pair a phone once (pairing window), trust it, and it reconnects automatically when in range.
@@ -74,7 +74,7 @@ This removes this project's init scripts, RPC, ACL, menu and view. It preserves 
 - `etc/init.d/`: controller agent, HFP profile, auto-connect and GATT advertisement services.
 - `usr/libexec/mu300-bt-start`: MU300 H4 controller setup.
 - `usr/libexec/mu300-bt-hfp.py`: Hands-Free client profile.
-- `usr/libexec/mu300-bt-autoconnect`: headset class, BLE advertising and paired-phone reconnect loop.
+- `usr/libexec/mu300-bt-autoconnect`: configurable device class, BLE advertising and paired-phone reconnect loop.
 - `usr/libexec/mu300-bt-battery-gatt.py`: BlueZ D-Bus GATT Battery Service.
 - `usr/libexec/mu300-bt-battery-start`: boot-safe GATT starter (waits for controller/BlueZ/power).
 - `usr/libexec/rpcd/mu300-bt`: bounded LuCI RPC methods.

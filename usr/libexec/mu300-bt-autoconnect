@@ -4,15 +4,16 @@
 . /etc/mu300/bluetooth.conf 2>/dev/null || true
 NAME=${NAME:-MU300-U30-Air}
 INTERVAL=${AUTOCONNECT_INTERVAL:-15}
+DEVICE_CLASS=${DEVICE_CLASS:-0x01010c}
 CTL=/opt/mu300/busybox-bin/timeout
 ctl() { "$CTL" "${CTL_TIMEOUT:-10}" /usr/bin/bluetoothctl "$@" >/dev/null 2>&1; }
 info() { "$CTL" 5 /usr/bin/bluetoothctl info "$1" 2>/dev/null; }
-set_headset_class() {
-  # BlueZ otherwise leaves the controller at 0x00200000 (major class 0), which
-  # phones do not treat as a headset for automatic reconnection. Audio/Video,
-  # Wearable Headset, with Audio and Telephony service classes.
+set_device_class() {
+  # Android chooses its Settings icon from the Bluetooth Class of Device.
+  # 0x01010c is Computer/Laptop (the current test value); 0x240404 is the
+  # Audio/Video Wearable Headset class. Configure DEVICE_CLASS to switch.
   [ -x /usr/bin/hciconfig ] || return 0
-  "$CTL" 5 /usr/bin/hciconfig hci0 class 0x240404 >/dev/null 2>&1 || true
+  "$CTL" 5 /usr/bin/hciconfig hci0 class "$DEVICE_CLASS" >/dev/null 2>&1 || true
 }
 unblock_bt() {
   for node in /sys/class/rfkill/rfkill*; do
@@ -38,10 +39,10 @@ while [ "$n" -lt 30 ]; do
 done
 # advertise the BLE peripheral (battery service) so bonded phones can reconnect
 ctl advertise peripheral
-set_headset_class
+set_device_class
 while :; do
   unblock_bt
-  set_headset_class
+  set_device_class
   ctl advertise peripheral
   "$CTL" 5 /usr/bin/btmgmt connectable on >/dev/null 2>&1 || true
   # keep the alias stable
