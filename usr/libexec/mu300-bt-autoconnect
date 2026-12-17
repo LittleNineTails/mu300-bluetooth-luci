@@ -28,6 +28,7 @@ wait_controller() {
   [ -e /sys/class/bluetooth/hci0 ] || exit 0
 }
 wait_controller
+[ -e /etc/mu300/bluetooth-power-off ] && { ctl power off; exit 0; }
 unblock_bt
 # power on and name the adapter; the pairing window still owns discoverable/pairable
 ctl system-alias "$NAME"
@@ -45,6 +46,7 @@ ctl pairable off
 # the AirSIM service and made iOS alternate between two peripheral names.
 set_device_class
 while :; do
+  [ -e /etc/mu300/bluetooth-power-off ] && exit 0
   unblock_bt
   # Re-read the icon class so an LuCI change applies without restarting the
   # service. The variable is reset first so removing DEVICE_CLASS returns to

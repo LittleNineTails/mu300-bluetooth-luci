@@ -13,6 +13,7 @@ unblock_bt() {
 }
 n=0
 while [ "$n" -lt 120 ]; do
+	[ -e /etc/mu300/bluetooth-power-off ] && exit 0
 	unblock_bt
 	if [ -e /sys/class/bluetooth/hci0 ]; then
 		"$CTL" 5 /usr/bin/bluetoothctl power on >/dev/null 2>&1 || true

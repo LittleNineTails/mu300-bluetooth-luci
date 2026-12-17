@@ -82,6 +82,12 @@ original init script is restored by `uninstall.sh` if it is still the backup.
 
 ## Service page
 
+The Bluetooth hero now has a persistent **Bluetooth master switch** in place
+of the redundant device battery gauge. Turning it off powers down the BlueZ
+adapter and pauses automatic reconnect and the BLE battery starter; turning it
+on restores those enabled services. The switch state is polled with the rest
+of the page, and the PAN throughput uses MU300's shared smooth sparkline style.
+
 **Services > MU300 Bluetooth** uses the same card/KPI/control design as the
 battery plugin (`mu300.common`): a Bluetooth hero with the U30 battery gauge,
 four live KPI cards (connected/paired devices, BT-PAN clients, HFP sessions and

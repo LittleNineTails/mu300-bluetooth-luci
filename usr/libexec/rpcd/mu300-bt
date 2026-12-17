@@ -1,6 +1,6 @@
 #!/bin/sh
 case "$1:$2" in
-list:) echo '{"status":{},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""},"device_icon":{"icon":""},"hfp":{"action":""},"pan":{"action":""}}' ;;
+list:) echo '{"status":{},"power":{"action":""},"pair_window":{"seconds":0},"device_action":{"mac":"","action":""},"battery_gatt":{"action":""},"auto_connect":{"action":""},"device_icon":{"icon":""},"hfp":{"action":""},"pan":{"action":""}}' ;;
 call:status)
  . /usr/share/libubox/jshn.sh
  ctl() { /opt/mu300/busybox-bin/timeout 2 /usr/bin/bluetoothctl "$@" 2>/dev/null; }
@@ -16,6 +16,7 @@ call:status)
  fi
  info=$(ctl show 2>/dev/null || true)
  json_add_boolean powered "$(printf '%s' "$info" | grep -q 'Powered: yes' && echo 1 || echo 0)"
+ json_add_boolean power_enabled "$([ ! -e /etc/mu300/bluetooth-power-off ] && echo 1 || echo 0)"
  json_add_string alias "$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*Alias: //p' | head -n1)"
  address=$(hciconfig hci0 2>/dev/null | sed -n 's/.*BD Address: \([^ ]*\).*/\1/p' | head -n1)
  json_add_string address "$address"
@@ -83,8 +84,32 @@ call:status)
  rm -f "$tmp"
  json_close_array
  json_dump ;;
+call:power)
+ . /usr/share/libubox/jshn.sh
+ request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
+ json_load "$request"; json_get_var action action
+ marker=/etc/mu300/bluetooth-power-off
+ case "$action" in
+  off)
+   : > "$marker"
+   /etc/init.d/mu300-bt-autoconnect stop >/dev/null 2>&1 || true
+   /etc/init.d/mu300-bt-battery stop >/dev/null 2>&1 || true
+   if /opt/mu300/busybox-bin/timeout 8 /usr/bin/bluetoothctl power off >/dev/null 2>&1; then echo '{"ok":true}'; else echo '{"error":"could not power off Bluetooth"}'; fi ;;
+  on)
+   rm -f "$marker"
+   for node in /sys/class/rfkill/rfkill*; do
+    [ "$(cat "$node/type" 2>/dev/null)" = bluetooth ] && echo 0 > "$node/soft" 2>/dev/null || true
+   done
+   if /opt/mu300/busybox-bin/timeout 8 /usr/bin/bluetoothctl power on >/dev/null 2>&1; then
+    [ -n "$(ls /etc/rc.d/S*mu300-bt-autoconnect 2>/dev/null)" ] && /etc/init.d/mu300-bt-autoconnect start >/dev/null 2>&1 || true
+    [ -n "$(ls /etc/rc.d/S*mu300-bt-battery 2>/dev/null)" ] && /etc/init.d/mu300-bt-battery start >/dev/null 2>&1 || true
+    echo '{"ok":true}'
+   else echo '{"error":"could not power on Bluetooth"}'; fi ;;
+  *) echo '{"error":"action must be on or off"}' ;;
+ esac ;;
 call:pair_window)
  . /usr/share/libubox/jshn.sh
+ [ ! -e /etc/mu300/bluetooth-power-off ] || { echo '{"error":"turn on Bluetooth first"}'; exit 0; }
  for node in /sys/class/rfkill/rfkill*; do
   [ "$(cat "$node/type" 2>/dev/null)" = bluetooth ] || continue
   [ -w "$node/soft" ] && echo 0 > "$node/soft" 2>/dev/null || true
