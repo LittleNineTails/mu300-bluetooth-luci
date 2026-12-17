@@ -54,9 +54,9 @@ var CSS = `
 .mbth-toggle-text{min-width:0;flex:1 1 auto}
 .mbth-toggle-text b{display:block;font-size:.86rem;font-weight:650;line-height:1.25}
 .mbth-toggle-text span{display:block;font-size:.69rem;color:var(--text-muted,var(--text-light,#777));line-height:1.35;margin-top:2px}
-.mbth-switch{flex:0 0 auto;position:relative;width:46px;height:26px;border:none;border-radius:999px;padding:3px;background:color-mix(in oklab,var(--text-muted,var(--text-light,#777)) 28%,transparent);cursor:pointer;transition:background .18s;outline:none}
+.mbth-switch{flex:0 0 auto;position:relative;display:inline-flex;align-items:center;justify-content:flex-start;width:46px;height:26px;box-sizing:border-box;border:none;border-radius:999px;padding:3px;line-height:0;-webkit-appearance:none;appearance:none;background:color-mix(in oklab,var(--text-muted,var(--text-light,#777)) 28%,transparent);cursor:pointer;transition:background .18s;outline:none}
 .mbth-switch.on{background:var(--brand,var(--primary,#2f7bf6))}
-.mbth-knob{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);transition:transform .18s}
+.mbth-knob{display:block;flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);transition:transform .18s}
 .mbth-switch.on .mbth-knob{transform:translateX(20px)}
 .mbth-switch:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--brand,var(--primary,#2f7bf6)) 25%,transparent)}
 .mbth-icon-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px}
