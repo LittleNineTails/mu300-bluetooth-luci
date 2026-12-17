@@ -109,6 +109,18 @@ not persisted across reloads.
 
 ## Auto-connect and battery
 
+### Recovery after a shared WCN firmware reset
+
+The U30 Wi-Fi and Bluetooth share the WCN chip. After a Wi-Fi firmware assert,
+BlueZ can retain apparently connected BR/EDR links and HFP markers while its LE
+advertisement manager rejects VoBLE registration (`Authentication Failed 0x05`).
+An `FW_ERROR` hotplug hook now waits for Wi-Fi's existing recovery, then
+restarts the H4 controller, BlueZ and enabled Bluetooth/VoBLE services without
+deleting pairings. The auto-connect loop also checks for a real BR/EDR ACL
+before trusting an HFP marker, so a stale marker cannot suppress reconnect
+attempts. The master Bluetooth switch still prevents the recovery hook from
+turning the adapter on when deliberately disabled.
+
 - The controller is kept powered and named `MU300`; the BLE Battery Service advertises `MU300` so a bonded phone can reconnect when it comes back in range and the name matches the AirSIM VoBLE peripheral. The HFP auto-connect helper no longer starts a second generic peripheral advertisement; the battery service and AirSIM gateway own their own advertising instances.
 - A new `mu300-bt-autoconnect` service (installed enabled) keeps the adapter powered, advertises the BLE peripheral, sets the configured device class, trusts paired phones and actively reconnects each paired phone every `AUTOCONNECT_INTERVAL` seconds (default 15). It checks the HFP session markers, so an LE-only connection does not suppress HFP/BR-EDR reconnection. It also clears the Bluetooth rfkill soft block, which the boot-time unblock can miss.
 - `mu300-bt-battery` now starts a procd starter (`mu300-bt-battery-start`) that waits for `hci0` and adapter power before registering the GATT app. The old five-second wait returned before opening an instance, leaving the GATT/BLE advertisement service permanently `active with no instances` after boot (GATT status `false`, advertising `false`).

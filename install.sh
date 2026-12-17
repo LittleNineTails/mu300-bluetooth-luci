@@ -33,6 +33,7 @@ python3 -c 'import dbus_fast' 2>/dev/null || { echo "Install dependency with: ap
 python3 -c 'import ctypes; ctypes.CDLL("libdbus-1.so.3")' 2>/dev/null || { echo "Missing libdbus-1 (used by the Bluetooth PAN NAP helper)" >&2; exit 1; }
 test -s /www/luci-static/resources/mu300/common.js || { echo "Missing luci-app-mu300 (mu300.common is required by the Bluetooth page)" >&2; exit 1; }
 mkdir -p /etc/mu300 /var/lib/mu300 /www/luci-static/resources/view/mu300-bt
+mkdir -p /etc/hotplug.d/misc
 test -e /etc/mu300/bluetooth.conf || cp etc/mu300/bluetooth.conf.example /etc/mu300/bluetooth.conf
 chmod 600 /etc/mu300/bluetooth.conf
 cp usr/libexec/mu300-bt-start /opt/mu300/bin/bluetooth-start
@@ -43,6 +44,8 @@ cp usr/libexec/rpcd/mu300-bt /usr/libexec/rpcd/mu300-bt
 cp usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-battery-gatt.py
 cp usr/libexec/mu300-bt-battery-start /usr/libexec/mu300-bt-battery-start
 cp usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-autoconnect
+cp usr/libexec/mu300-bt-wcn-recover /usr/libexec/mu300-bt-wcn-recover
+cp etc/hotplug.d/misc/20-mu300-bt-wcn-recover /etc/hotplug.d/misc/20-mu300-bt-wcn-recover
 cp etc/init.d/mu300-bt-autoconnect /etc/init.d/mu300-bt-autoconnect
 cp usr/libexec/mu300-bt-hfp.py /usr/libexec/mu300-bt-hfp.py
 cp usr/libexec/mu300-bt-autoauth.py /usr/libexec/mu300-bt-autoauth.py
@@ -58,6 +61,7 @@ cp usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/luci/menu.d/
 cp usr/share/rpcd/acl.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/
 cp www/luci-static/resources/view/mu300-bt/status6.js /www/luci-static/resources/view/mu300-bt/
 chmod 755 /usr/libexec/mu300-bt-battery-start /opt/mu300/bin/bluetooth-start /etc/init.d/mu300-bluetooth /etc/init.d/mu300-bt-agent /etc/init.d/mu300-bt-battery /etc/init.d/mu300-bt-autoconnect /usr/libexec/rpcd/mu300-bt /usr/libexec/mu300-bt-battery-gatt.py /usr/libexec/mu300-bt-autoconnect /usr/libexec/mu300-bt-hfp.py /etc/init.d/mu300-bt-hfp /usr/libexec/mu300-bt-pan /etc/init.d/mu300-bt-pan /usr/libexec/mu300-bt-phy /etc/init.d/mu300-bt-phy /usr/libexec/airsim-hfp-guard /etc/init.d/airsim-hfp-guard /usr/libexec/mu300-bt-autoauth.py /etc/init.d/mu300-bt-autoauth
+chmod 755 /usr/libexec/mu300-bt-wcn-recover /etc/hotplug.d/misc/20-mu300-bt-wcn-recover
 chmod 644 /www/luci-static/resources/view/mu300-bt/status6.js /usr/share/luci/menu.d/luci-app-mu300-bt.json /usr/share/rpcd/acl.d/luci-app-mu300-bt.json
 /etc/init.d/dbus enable
 /etc/init.d/bluetoothd enable

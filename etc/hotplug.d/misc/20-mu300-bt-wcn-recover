@@ -1,0 +1,7 @@
+#!/bin/sh
+# The WCN chip is shared by Wi-Fi and Bluetooth. A Wi-Fi firmware reset leaves
+# BlueZ/H4 appearing connected while LE advertisement commands fail (0x05).
+[ "$ACTION" = change ] && [ "$SOURCE" = unisocwl ] && [ "$EVENT" = FW_ERROR ] || exit 0
+[ -x /usr/libexec/mu300-bt-wcn-recover ] || exit 0
+[ ! -e /etc/mu300/bluetooth-power-off ] || exit 0
+( /usr/libexec/mu300-bt-wcn-recover ) </dev/null >/dev/null 2>&1 &

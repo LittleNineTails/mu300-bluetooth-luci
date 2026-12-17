@@ -58,6 +58,9 @@ while :; do
   # keep the alias stable
   ctl system-alias "$NAME"
   # any paired phone that is not connected: trust it and try an active reconnect
+  # A stale HFP marker can survive a WCN/BlueZ link failure. Only a real
+  # BR/EDR ACL justifies skipping the active reconnect attempt.
+  acl_links=$("$CTL" 5 /usr/bin/hcitool con 2>/dev/null || true)
   "$CTL" 5 /usr/bin/bluetoothctl devices 2>/dev/null | while read -r kind mac _; do
     [ "$kind" = Device ] || continue
     printf '%s\n' "$mac" | grep -Eq '^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$' || continue
@@ -67,7 +70,9 @@ while :; do
     # Connected: yes is the combined property and can mean only an LE/BLE
     # battery connection. Do not let that hide a missing HFP/BR-EDR session.
     hfp_marker=/run/mu300-bt-hfp/dev_$(printf '%s' "$mac" | tr ':' '_')
-    [ -e "$hfp_marker" ] && continue
+    if [ -e "$hfp_marker" ] && printf '%s\n' "$acl_links" | grep -Fqi "ACL $mac "; then
+      continue
+    fi
     logger -t mu300-bt-autoconnect "reconnect $mac" 2>/dev/null || true
     ctl connect "$mac"; rc=$?
     logger -t mu300-bt-autoconnect "connect $mac rc=$rc" 2>/dev/null || true

@@ -33,6 +33,7 @@ rm -f /usr/libexec/rpcd/mu300-bt
 rm -f /usr/libexec/mu300-bt-battery-gatt.py
 rm -f /usr/libexec/mu300-bt-battery-start
 rm -f /usr/libexec/mu300-bt-autoconnect
+rm -f /usr/libexec/mu300-bt-wcn-recover /etc/hotplug.d/misc/20-mu300-bt-wcn-recover
 rm -f /usr/libexec/mu300-bt-hfp.py
 rm -f /usr/libexec/mu300-bt-autoauth.py
 rm -f /usr/libexec/mu300-bt-pan

@@ -1,0 +1,55 @@
+#!/bin/sh
+# Rebuild the H4/BlueZ stack after the shared WCN firmware has reset. Wi-Fi's
+# existing hotplug handler reopens the chip first; this repairs stale HCI state.
+set -u
+LOCK=/run/mu300-bt-wcn-recover.lock
+if ! mkdir "$LOCK" 2>/dev/null; then exit 0; fi
+trap 'rm -rf "$LOCK"' EXIT INT TERM
+
+enabled() { [ -n "$(ls /etc/rc.d/S*"$1" 2>/dev/null)" ]; }
+restart_if_enabled() {
+    name=$1
+    [ -x "/etc/init.d/$name" ] && enabled "$name" && "/etc/init.d/$name" restart >/dev/null 2>&1 || true
+}
+stop_if_present() {
+    [ -x "/etc/init.d/$1" ] && "/etc/init.d/$1" stop >/dev/null 2>&1 || true
+}
+
+[ ! -e /etc/mu300/bluetooth-power-off ] || exit 0
+# Wait for Wi-Fi's separate WCN recovery to reopen the chip; never hold the
+# hotplug dispatcher. Do not block indefinitely if Wi-Fi itself cannot return.
+sleep 2
+n=0
+while [ "$n" -lt 45 ]; do
+    [ ! -e /run/mu300-wcn-reopen.lock ] && [ -e /sys/class/net/wlan0 ] && break
+    n=$((n + 1)); sleep 1
+done
+sleep 3
+[ ! -e /etc/mu300/bluetooth-power-off ] || exit 0
+logger -t mu300-bt-wcn "rebuilding Bluetooth controller after WCN reset"
+
+stop_if_present airsim-voble
+stop_if_present mu300-bt-battery
+stop_if_present mu300-bt-pan
+stop_if_present mu300-bt-hfp
+stop_if_present mu300-bt-phy
+stop_if_present mu300-bt-autoauth
+stop_if_present mu300-bt-agent
+stop_if_present mu300-bt-autoconnect
+stop_if_present bluetoothd
+if ! /opt/mu300/busybox-bin/timeout 25 /etc/init.d/mu300-bluetooth restart >/dev/null 2>&1; then
+    logger -t mu300-bt-wcn "controller restart failed"
+    exit 1
+fi
+sleep 2
+/etc/init.d/bluetoothd start >/dev/null 2>&1 || true
+sleep 2
+restart_if_enabled mu300-bt-agent
+restart_if_enabled mu300-bt-autoauth
+restart_if_enabled mu300-bt-phy
+restart_if_enabled mu300-bt-hfp
+restart_if_enabled mu300-bt-pan
+restart_if_enabled mu300-bt-battery
+restart_if_enabled mu300-bt-autoconnect
+restart_if_enabled airsim-voble
+logger -t mu300-bt-wcn "Bluetooth recovery completed"
