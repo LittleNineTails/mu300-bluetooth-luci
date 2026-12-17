@@ -62,7 +62,7 @@ call:pair_window)
  request='{}'; IFS= read -r request || :; [ -n "$request" ] || request='{}'
  json_load "$request"; json_get_var seconds seconds
  case "$seconds" in
-  60|180) ctl system-alias MU300-U30-Air || true
+  60|180) ctl system-alias MU300 || true
    ctl discoverable-timeout "$seconds" || true
    ctl pairable-timeout "$seconds" || true
    ctl pairable on && ctl discoverable on || { echo '{"error":"BlueZ did not enable pairing"}'; exit 0; }

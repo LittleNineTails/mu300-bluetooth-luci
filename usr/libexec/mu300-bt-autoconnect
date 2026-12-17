@@ -2,7 +2,7 @@
 # Keep the controller powered and reconnect paired phones when they come back in range.
 # Configuration: /etc/mu300/bluetooth.conf
 . /etc/mu300/bluetooth.conf 2>/dev/null || true
-NAME=${NAME:-MU300-U30-Air}
+NAME=${NAME:-MU300}
 INTERVAL=${AUTOCONNECT_INTERVAL:-15}
 DEVICE_CLASS=${DEVICE_CLASS:-0x01010c}
 CTL=/opt/mu300/busybox-bin/timeout
